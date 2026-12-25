@@ -1,41 +1,26 @@
 import type { Metadata } from "next";
-import { Outfit } from "next/font/google";
+import { Big_Shoulders, Figtree, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const outfit = Outfit({
-  subsets: ["latin"],
-  variable: "--font-outfit",
-  display: "swap",
-});
+const display = Big_Shoulders({ subsets: ["latin"], weight: ["700", "900"], variable: "--display" });
+const body = Figtree({ subsets: ["latin"], variable: "--body" });
+const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--mono" });
+
+const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const title = "Mallank Gogri | Software Engineer";
+const description = "A portfolio built floor by floor as you scroll: backends, AI agent systems, low-latency C++ and research.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
-  title: "Mallank Gogri | Software Engineer",
-  description: "Recruiter-facing portfolio for Mallank Gogri, a USC MS Computer Science student building full-stack, AI/ML, and data-intensive systems.",
-  openGraph: {
-    title: "Mallank Gogri | Software Engineer",
-    description: "Projects, publications, experience, and contact details for Mallank Gogri.",
-    type: "website",
-    images: ["/image.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Mallank Gogri | Software Engineer",
-    description: "Full-stack, AI/ML, and research portfolio.",
-    images: ["/image.png"],
-  },
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || (host ? `https://${host}` : "http://localhost:3000")),
+  title,
+  description,
+  openGraph: { title, description, type: "website" },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body className={`${outfit.variable} antialiased`}>
-        {children}
-      </body>
+    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }
