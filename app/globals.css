@@ -1,7 +1,7 @@
 :root{--bg:#e8f0f8;--panel:#fbfdff;--ink:#14213d;--muted:#4d5d7a;--line:#9fb6d4;--accent:#f2b134;--link:#1c5d99;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#0e1a30;--panel:#162640;--ink:#eaf1fb;--muted:#a7b8d4;--line:#34507a;--link:#8cc4ff;color-scheme:dark}}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:52px}
+html{scroll-padding-top:52px}
 body{margin:0;background-color:var(--bg);color:var(--ink);font:16px/1.55 var(--body),system-ui,sans-serif;
   background-image:linear-gradient(color-mix(in srgb,var(--line) 28%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--line) 28%,transparent) 1px,transparent 1px);background-size:32px 32px}
 h1,h2,h3{font-family:var(--display),Impact,sans-serif;line-height:1.05;margin:0 0 .4rem;text-wrap:balance}
@@ -39,9 +39,11 @@ html[data-flat] .stage{position:static;height:auto;padding-block:2rem}
 
 main{overflow-x:clip}
 .card h1,.card h2,.card .links{width:fit-content}
-.worker{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:9}
+.worker{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:9}
 .worker>svg{position:absolute;left:-36px;top:-76px;width:72px;height:80px;overflow:visible}
-[data-fixing]:not(g){outline:2px dashed var(--accent);outline-offset:4px}
+.room{position:relative}
+.worker.on-card{left:auto;width:0;height:0}
+.worker.on-card>svg{top:-58px}
 
 .plain{max-width:860px;margin:0 auto;padding:3rem 16px}
 .plain h2{margin-top:2rem}
@@ -75,6 +77,6 @@ dt{font-weight:600;margin-top:.6rem} dd{margin:0}
 /* Short landscape screens cannot hold a pinned floor, so let it scroll normally. */
 @media (max-height:520px){.scene{height:auto}.stage{position:static;height:auto}}
 @media (prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}*{animation:none!important}
+  *{animation:none!important}
   .scene{height:auto}.stage{position:static;height:auto}
 }
