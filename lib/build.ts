@@ -57,10 +57,10 @@ function buildFloor(scene: (typeof SCENES)[number], opening: boolean, pets: HTML
   const tl = gsap.timeline({
     defaults: { ease: "power1.inOut" },
     scrollTrigger: opening ? undefined : {
-      // Built on the way in: it starts below the screen and is done before the floor reaches the top.
+      // Starts as the floor comes on screen and is done when it fills the view.
       trigger: section,
-      start: "top 110%",
-      end: "top 35%",
+      start: "top 80%",
+      end: "top top+=52",
       scrub: 0.3,
     },
     onUpdate: () => {
@@ -138,10 +138,10 @@ function buildFloor(scene: (typeof SCENES)[number], opening: boolean, pets: HTML
   if (opening) tl.duration(3.5); // already on screen at load, so it cannot wait for a scroll
 }
 
-/** Cards and lists below the floors are built just before they scroll into view. */
+/** Cards and lists below the floors are built as they rise from the bottom edge, done by mid-screen. */
 function buildFlow(pets: HTMLElement[]) {
   document.querySelectorAll<HTMLElement>("[data-flow]").forEach((el, i) => {
-    const scrollTrigger = { trigger: el, start: "top 135%", end: "top 85%", scrub: 0.3 };
+    const scrollTrigger = { trigger: el, start: "top 100%", end: "top 55%", scrub: 0.3 };
     const wipe = { clipPath: "inset(-10% 100% -10% 0%)" }, open = { clipPath: "inset(-10% 0% -10% 0%)" };
 
     if (!el.classList.contains("room")) {
