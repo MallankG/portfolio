@@ -37,6 +37,12 @@ html[data-flat] .stage{position:static;height:auto;padding-block:2rem}
 .ground{stroke:var(--ink);stroke-width:4}
 .ghost{fill:none;stroke:var(--line);stroke-width:2;stroke-dasharray:7 6}
 
+main{overflow-x:clip}
+.card h1,.card h2,.card .links{width:fit-content}
+.worker{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:9}
+.worker>svg{position:absolute;left:-36px;top:-76px;width:72px;height:80px;overflow:visible}
+[data-fixing]:not(g){outline:2px dashed var(--accent);outline-offset:4px}
+
 .plain{max-width:860px;margin:0 auto;padding:3rem 16px}
 .plain h2{margin-top:2rem}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:1rem}

@@ -1,6 +1,6 @@
 # Portfolio
 
-A scroll-built portfolio: four pets assemble each floor as you scroll.
+A scroll-built portfolio: nothing appears until one of four pets carries it into place as you scroll.
 
 ```bash
 npm ci
@@ -8,7 +8,7 @@ npm run dev
 ```
 
 - Facts: `lib/profile.ts` and `lib/projects.ts`
-- Floors (drawings and pet moves): `lib/scenes.ts`
+- Floors (drawings): `lib/scenes.ts`
 - Characters: `lib/crew.ts`
 
 ## Why
