@@ -23,6 +23,11 @@ svg{width:100%;height:auto;max-height:52vh;flex:0 1 auto;min-height:0}
 .ghost{fill:none;stroke:var(--line);stroke-width:2;stroke-dasharray:7 6}
 footer{max-width:860px;margin:0 auto;padding:3rem 16px 6rem}
 @media (max-width:520px){header .mono{display:none}.card{font-size:.88rem}.card h2{font-size:1.4rem}}
+#all{max-width:860px;margin:0 auto;padding:3rem 16px}
+.proj{background:var(--panel);border:2px solid var(--ink);border-radius:8px;padding:1rem;margin-top:14px}
+.head{display:flex;gap:12px;align-items:flex-end}.head svg{width:54px;height:60px;flex:none;max-height:none}
+.proj ul{padding-left:1.1rem;margin:.5rem 0}.proj li{margin:.35rem 0}.proj p{margin:.3rem 0}
+.filters{display:flex;gap:8px;flex-wrap:wrap}.filters button[aria-pressed=true]{background:var(--accent);color:#14213d}
 </style></head><body>
 <header><b>Mallank Gogri</b><span class="mono">build crew prototype</span><button id="skip" aria-pressed="false">Skip the build</button><div id="meter"></div></header>
 <main style="padding-top:52px">
@@ -44,12 +49,16 @@ footer{max-width:860px;margin:0 auto;padding:3rem 16px 6rem}
 <div class="card"><h2>LatencyEngine, still under construction</h2><p>A small stock exchange and trading system in C++20. Claude agents wrote the first version and I am rebuilding it piece by piece to learn it.</p>
 <div class="row"><span class="chip part">41 ns per match command</span><span class="chip part">268.7M real Nasdaq messages replayed</span><span class="chip part">171 tests</span><span class="chip part">shared 4-vCPU cloud VM</span></div></div>
 <div class="log mono" aria-hidden="true"></div></div></section>
+<section id="all"><h2>Every room in the building</h2>
+<p>Everything from the last six months, including what is still being built.</p>
+<div class="filters" role="group" aria-label="Filter projects"></div><div id="list"></div></section>
 </main>
 <footer><h2>The site is built. Come say hi.</h2>
 <p><a href="https://github.com/MallankG">github.com/MallankG</a><br><a href="https://linkedin.com/in/mallankgogri">linkedin.com/in/mallankgogri</a><br>mgogri@usc.edu</p>
-<p class="mono">Prototype of 3 of the 9 floors. The crew log is sample text; the real site will print it from git history.</p></footer>
+<p class="mono">Prototype: 3 floors are animated so far. The crew log is sample text; the real site will print it from git history.</p></footer>
 
 <script src="crew.js"></script>
+<script src="projects.js"></script>
 <script>
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 const span=(p,a,b)=>clamp((p-a)/(b-a));
@@ -139,4 +148,15 @@ const tick=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;
 addEventListener('scroll',tick,{passive:true});addEventListener('resize',tick);reduce.addEventListener('change',tick);
 document.getElementById('skip').onclick=e=>{skipped=!skipped;e.target.setAttribute('aria-pressed',skipped);e.target.textContent=skipped?'Watch the build':'Skip the build';scrollTo(0,0);render()};
 render();
+
+const list=document.getElementById('list'),filters=document.querySelector('.filters');
+function draw(f){
+  list.innerHTML=PROJECTS.filter(p=>f==='All'||(f==='Building')===(p.status==='Building')).map((p,i)=>`<article class="proj">
+  <div class="head"><svg viewBox="-45 -95 90 100" aria-hidden="true">${drawCrew(p.lead,'l'+i)}</svg><div><h3>${p.name}</h3><span class="mono">${p.tag} · ${p.status}${p.award?' · '+p.award:''}${p.ai?' · built with AI agents':''}</span></div></div>
+  <p>${p.why}</p><ul>${p.did.map(d=>`<li>${d}</li>`).join('')}</ul><p class="mono">${p.stack}</p>
+  <p>${p.link?`<a href="${p.link}">Try it</a> `:''}${p.code?`<a href="${p.code}">Code</a>`:''}</p></article>`).join('');
+  filters.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===f));
+}
+['All','Building','Shipped or live'].forEach(f=>{const b=document.createElement('button');b.textContent=f;b.onclick=()=>draw(f);filters.appendChild(b)});
+draw('All');
 </script></body></html>
