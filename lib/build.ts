@@ -34,7 +34,10 @@ function buildFloor(scene: (typeof SCENES)[number], opening: boolean, pets: HTML
   const small = vw < 560, scale = small ? 0.72 : 1;
 
   const art = [...stage.querySelectorAll<SVGElement>(".p, .w")].sort((a, b) => Number(a.dataset.a) - Number(b.dataset.a));
-  const jobs: Element[] = [card, ...art, ...card.querySelectorAll("[data-job]")];
+  const words = [...card.querySelectorAll("[data-job]")];
+  const jobs: Element[] = [...art, card, ...words];
+  // The words wait one full round, so the card is home before anything is written on it.
+  const slots = jobs.map((_, i) => (i > art.length ? i + JOB - 1 : i));
 
   // Measure every home before anything moves.
   const homes = jobs.map((el) => {
@@ -51,14 +54,14 @@ function buildFloor(scene: (typeof SCENES)[number], opening: boolean, pets: HTML
   });
   const at = rest.map((p) => ({ ...p }));
 
-  const total = jobs.length + JOB - 1;
   const tl = gsap.timeline({
     defaults: { ease: "power1.inOut" },
     scrollTrigger: opening ? undefined : {
+      // Built on the way in: it starts below the screen and is done before the floor reaches the top.
       trigger: section,
-      start: "top 55%",
-      end: getComputedStyle(stage).position === "sticky" ? "bottom bottom" : "bottom 80%",
-      scrub: 0.8,
+      start: "top 110%",
+      end: "top 35%",
+      scrub: 0.3,
     },
     onUpdate: () => {
       const p = tl.progress();
@@ -74,8 +77,8 @@ function buildFloor(scene: (typeof SCENES)[number], opening: boolean, pets: HTML
     at[n] = to;
   };
 
-  jobs.forEach((el, i) => {
-    const n = i % JOB, side = i % 2 ? 1 : -1, home = homes[i], w = workers[n];
+  jobs.forEach((el, k) => {
+    const i = slots[k], n = i % JOB, side = i % 2 ? 1 : -1, home = homes[k], w = workers[n];
     const fetch = JOB * 0.25, move = JOB * 0.5, fix = JOB * 0.25;
 
     if (el instanceof SVGPathElement) {
@@ -126,23 +129,23 @@ function buildFloor(scene: (typeof SCENES)[number], opening: boolean, pets: HTML
   });
 
   workers.forEach((w, n) => {
-    const last = n + JOB * Math.ceil((jobs.length - n) / JOB);
+    const mine = slots.filter((i) => i % JOB === n);
+    const last = mine.length ? mine[mine.length - 1] + JOB : 0;
     walk(n, rest[n], last, JOB * 0.25);
     if (small) tl.to(w, { autoAlpha: 0, duration: 0.5 }, last + JOB * 0.25); // resting pets would cover text
   });
-  tl.to({}, { duration: total * 0.06 }, total + 1); // hold the finished floor before it scrolls away
 
-  if (opening) tl.duration(10);
+  if (opening) tl.duration(3.5); // already on screen at load, so it cannot wait for a scroll
 }
 
-/** Cards and lists below the floors play once as they come into view. */
+/** Cards and lists below the floors are built just before they scroll into view. */
 function buildFlow(pets: HTMLElement[]) {
   document.querySelectorAll<HTMLElement>("[data-flow]").forEach((el, i) => {
-    const scrollTrigger = { trigger: el, start: "top 90%", once: true };
+    const scrollTrigger = { trigger: el, start: "top 135%", end: "top 85%", scrub: 0.3 };
     const wipe = { clipPath: "inset(-10% 100% -10% 0%)" }, open = { clipPath: "inset(-10% 0% -10% 0%)" };
 
     if (!el.classList.contains("room")) {
-      gsap.fromTo(el, wipe, { ...open, duration: 0.6, ease: "power1.out", clearProps: "clipPath", scrollTrigger });
+      gsap.fromTo(el, wipe, { ...open, ease: "none", scrollTrigger });
       return;
     }
 
@@ -154,9 +157,9 @@ function buildFlow(pets: HTMLElement[]) {
     gsap.set(w.firstElementChild, { scaleX: -side });
 
     const tl = gsap.timeline({ scrollTrigger });
-    tl.from(el, { x: side * 260, autoAlpha: 0, rotation: side * 2, duration: 0.6, ease: "power3.out", clearProps: "transform" });
+    tl.from(el, { x: side * 260, autoAlpha: 0, rotation: side * 2, duration: 0.6, ease: "power3.out" });
     hammer(tl, w, -side, 0.6, 0.7);
-    tl.from(el.querySelectorAll("[data-part]"), { ...wipe, duration: 0.4, stagger: 0.12, ease: "none", clearProps: "clipPath" }, 0.6);
+    tl.from(el.querySelectorAll("[data-part]"), { ...wipe, duration: 0.4, stagger: 0.12, ease: "none" }, 0.6);
     tl.to(w, { autoAlpha: 0, y: -24, duration: 0.3 });
   });
 }
