@@ -1,0 +1,27 @@
+.pet .tool{transform-origin:17px -33px;animation:hit .55s ease-in infinite}
+.pet .head{transform-origin:-2px -52px;animation:peck .34s ease-in-out infinite}
+.pet .wing{transform-origin:-6px -44px;animation:flap .7s ease-in-out infinite}
+.pet-owl .arm{transform-origin:12px -28px;animation:scan 1.8s ease-in-out infinite}
+.pet-jelly .arm{transform-origin:0 -47px;animation:sway 1.6s ease-in-out infinite}
+.pet-jelly .drift{animation:float 2.4s ease-in-out infinite}
+.pet:not(.working):not(.pet-jelly) .tool,.pet:not(.working) .head,.pet:not(.working) .wing,.pet:not(.working) .arm{animation-play-state:paused}
+.pet .bob{animation:breathe 2.6s ease-in-out infinite}
+@keyframes hit{0%,100%{transform:rotate(-55deg)}60%{transform:rotate(22deg)}}
+@keyframes peck{50%{transform:rotate(24deg)}}
+@keyframes flap{50%{transform:rotate(22deg)}}
+@keyframes scan{50%{transform:rotate(-12deg)}}
+@keyframes sway{50%{transform:skewX(9deg)}}
+@keyframes float{50%{transform:translateY(-12px)}}
+@keyframes breathe{50%{transform:translateY(-2px)}}
+:root{--bg:#e8f0f8;--panel:#fbfdff;--ink:#14213d;--muted:#4d5d7a;--line:#9fb6d4;--accent:#f2b134;--link:#1c5d99;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a30;--panel:#162640;--ink:#eaf1fb;--muted:#a7b8d4;--line:#34507a;--link:#8cc4ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1a30;--panel:#162640;--ink:#eaf1fb;--muted:#a7b8d4;--line:#34507a;--link:#8cc4ff;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;
+  background-image:linear-gradient(color-mix(in srgb,var(--line) 28%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--line) 28%,transparent) 1px,transparent 1px);background-size:32px 32px}
+h1,h2,h3{font-family:"Big Shoulders Display",Impact,sans-serif;line-height:1.05;margin:0 0 .4rem;text-wrap:balance}
+h2{font-size:clamp(1.8rem,5vw,2.8rem)} h3{font-size:1.4rem}
+a{color:var(--link)} button{font:inherit;color:var(--ink);background:var(--panel);border:2px solid var(--ink);border-radius:6px;padding:.35rem .8rem;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.78rem}
+@media (prefers-reduced-motion:reduce){*,.pet *{animation:none!important;transition:none!important}}
