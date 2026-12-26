@@ -36,13 +36,13 @@ const secondaryProjects = [
         link: "https://puch-inbox.vercel.app/",
     },
     {
-        name: "TravelEase",
-        status: "Academic Project",
+        name: "Wayfare",
+        status: "Multi-Agent System",
         statusColor: "#38bdf8",
-        tech: "Next.js · TypeScript · Tailwind CSS · Flask · Gemini AI · Amadeus API",
+        tech: "Next.js · FastAPI · LangGraph · Groq · PostgreSQL · Redis · MapLibre",
         bullets: [
-            "Built an intelligent travel planner using a Gemini multi-agent model generating personalized itineraries from trip preferences.",
-            "Integrated Amadeus API and Google Maps API for real-time cost telemetry, destination discovery, and interactive trip visualization.",
+            "Built a multi-agent group trip planner you chat with on the web or in Telegram, Discord and iMessage groups, where specialist agents build timed, budget-checked day-by-day itineraries.",
+            "The LLM picks and orders stops while deterministic code handles times, routes and costs, and a validator checks every plan. Tuned to run in 512 MB, cutting stress-test peak memory from an OOM at 589 MB to 163 MB.",
         ],
     },
     {
