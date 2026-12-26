@@ -44,3 +44,6 @@ next-env.d.ts
 
 # resume and papers are hosted on Google Drive
 *.pdf
+
+# local browser-test output
+.playwright-mcp/
