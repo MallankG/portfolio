@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { pet } from "@/lib/crew";
 import { PROJECTS } from "@/lib/projects";
 
 const FILTERS = ["All", "Building", "Shipped or live"] as const;
@@ -19,7 +18,6 @@ export default function Rooms() {
         {PROJECTS.filter((p) => filter === "All" || (filter === "Building") === (p.status === "Building")).map((p) => (
           <article key={p.name} className="room" data-flow>
             <header data-part>
-              <svg viewBox="-45 -95 90 100" aria-hidden="true" dangerouslySetInnerHTML={{ __html: pet(p.lead) }} />
               <div>
                 <h3>{p.name}</h3>
                 <p className="mono">{[p.tag, p.status, p.award, p.ai && "built with AI agents"].filter(Boolean).join(" · ")}</p>

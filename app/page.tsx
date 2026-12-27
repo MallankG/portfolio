@@ -52,16 +52,16 @@ export default function Page() {
           ))}
 
           <h2 data-flow>Research</h2>
-          <ul>{RESEARCH.map((r) => <li key={r.title} data-flow><strong>{r.link ? <a href={r.link}>{r.title}</a> : r.title}</strong><br />{r.note}</li>)}</ul>
+          <ul data-flow>{RESEARCH.map((r) => <li key={r.title}><strong>{r.link ? <a href={r.link}>{r.title}</a> : r.title}</strong><br />{r.note}</li>)}</ul>
 
           <h2 data-flow>Toolbox</h2>
-          <dl>{Object.entries(SKILLS).map(([k, v]) => <div key={k} data-flow><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+          <dl data-flow>{Object.entries(SKILLS).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
 
           <h2 data-flow>Plaques on the wall</h2>
-          <ul>{ACHIEVEMENTS.map((a) => <li key={a} data-flow>{a}</li>)}</ul>
+          <ul data-flow>{ACHIEVEMENTS.map((a) => <li key={a}>{a}</li>)}</ul>
 
           <h2 data-flow>Running the crew</h2>
-          <ul>{LEADERSHIP.map((l) => <li key={l} data-flow>{l}</li>)}</ul>
+          <ul data-flow>{LEADERSHIP.map((l) => <li key={l}>{l}</li>)}</ul>
         </section>
 
         {floor(roof, floors.length)}

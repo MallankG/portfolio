@@ -39,18 +39,15 @@ html[data-flat] .stage{position:static;height:auto;padding-block:2rem}
 
 main{overflow-x:clip}
 .card h1,.card h2,.card .links{width:fit-content}
-.worker{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:9}
+.worker{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:9}
 .worker>svg{position:absolute;left:-36px;top:-76px;width:72px;height:80px;overflow:visible}
-.room{position:relative}
-.worker.on-card{left:auto;width:0;height:0}
-.worker.on-card>svg{top:-58px}
+.worker[data-knock] .pet .bob{transform-origin:0 0;animation:knock .28s ease-in-out infinite}
+@keyframes knock{50%{transform:rotate(9deg) translateY(-3px)}}
 
 .plain{max-width:860px;margin:0 auto;padding:3rem 16px}
 .plain h2{margin-top:2rem}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:1rem}
 .room{background:var(--panel);border:2px solid var(--ink);border-radius:8px;padding:1rem;margin-top:14px}
-.room header{display:flex;gap:12px;align-items:flex-end}
-.room svg{width:54px;height:60px;flex:none}
 .room ul{padding-left:1.1rem;margin:.5rem 0} .room li,.plain li{margin:.35rem 0}
 dt{font-weight:600;margin-top:.6rem} dd{margin:0}
 
