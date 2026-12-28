@@ -4,6 +4,8 @@ const EYE = (x: number, y: number, r = 4) => `<g class="eye"><circle cx="${x}" c
 const HAT = (x: number, y: number, c: string) => `<g transform="translate(${x} ${y})"><path d="M-17 0a17 15 0 0 1 34 0z" fill="${c}"/><rect x="-22" y="-2" width="44" height="6" rx="3" fill="${c}"/></g>`;
 export const CREW: Record<Pet, string> = {
   owl: `
+    <g class="fly fly-l"><path d="M-20 -44q-30 -14 -42 4q10 0 9 9q9 -4 11 5q10 -6 22 2z" fill="#a85d38"/></g>
+    <g class="fly fly-r"><path d="M20 -44q30 -14 42 4q-10 0 -9 9q-9 -4 -11 5q-10 -6 -22 2z" fill="#a85d38"/></g>
     <ellipse cx="0" cy="-34" rx="27" ry="32" fill="#c8744a"/><ellipse cx="0" cy="-26" rx="17" ry="21" fill="#f4dcc0"/>
     <path d="M-23 -56l-4 -20 18 11zM23 -56l4 -20 -18 11z" fill="#c8744a"/>
     <circle cx="-11" cy="-50" r="11" fill="#fff"/><circle cx="11" cy="-50" r="11" fill="#fff"/>${EYE(-10,-50,5)}${EYE(10,-50,5)}

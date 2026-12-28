@@ -10,6 +10,20 @@ const CREW: Pet[] = ["beaver", "jelly", "pecker", "owl"];
 const NAMES: Record<Pet, string> = { owl: "Plan", beaver: "Frame", pecker: "Detail", jelly: "Lift" };
 const CHAT: Record<Pet, string> = { owl: "checking the blueprint", beaver: "anyone seen my nails?", pecker: "that one was crooked", jelly: "floating by" };
 const INTRO = 900, INTRO_MS = 4000; // the opening floor is on screen at load, so it gets "virtual scroll" of its own
+/** Where a pet with nothing to build is: each one crosses the screen its own way, turning at the edges. */
+function roam(key: Pet, seconds: number, vw: number, vh: number): Spot {
+  const [period, phase] = { owl: [16, 0.1], pecker: [12, 0.6], jelly: [26, 0.35], beaver: [20, 0.85] }[key];
+  const turn = (seconds / period + phase) % 1;
+  const face = turn < 0.5 ? 1 : -1;
+  const x = 40 + (vw - 80) * (1 - Math.abs(1 - 2 * turn));
+  const y = {
+    owl: vh * 0.24 + Math.sin(seconds * 1.3) * 34, // long glides
+    pecker: vh * 0.44 - Math.abs(Math.sin(seconds * 2.6)) * 56, // woodpeckers bound as they fly
+    jelly: vh * 0.66 - Math.sin(seconds * 2.1) * 26 + Math.sin(seconds * 0.4) * vh * 0.12, // pulse, sink, pulse
+    beaver: vh - 10, // stays on the ground
+  }[key];
+  return { x, y, face };
+}
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const CLOSED = "inset(-10% 100% -10% -24px)", OPEN = "inset(-10% 0% -10% -24px)"; // the left margin keeps list bullets
 
@@ -186,7 +200,7 @@ export function startBuild() {
   const born = performance.now();
   let virtual = window.scrollY < 40 ? -INTRO : window.scrollY;
   let lastY = window.scrollY, scrolled = born, stirred = born, party = false;
-  let cursor: number | undefined;
+  let cursor: { x: number; y: number } | undefined;
 
   const layout = () => {
     context?.revert();
@@ -260,43 +274,55 @@ export function startBuild() {
     party = finished;
 
     const small = vw < 560;
-    const nap = now - stirred > 9000;
     CREW.forEach((key, i) => {
       const work = busy[i];
       const spot = work?.job.spot(work.t) ?? helping[i];
-      let goal: Spot = spot ?? { x: [30, vw - 30, 86, vw - 86][i], y: vh - 10, face: i % 2 ? -1 : 1 };
+      const pos = at[i];
+      const idle = !spot && !riding && !finished;
+      // a pet you point at stops to look at you, which also makes it easy to click
+      const noticed = idle && cursor !== undefined && Math.hypot(cursor.x - pos.x, cursor.y - (pos.y - 35)) < 90;
+      let goal: Spot = spot ?? roam(key, (now - born) / 1000, vw, vh);
+      if (noticed) goal = { x: pos.x, y: pos.y, face: cursor!.x > pos.x ? 1 : -1 };
       let hop = 0;
       if (!spot && riding) goal = { x: vw / 2 + (i - 1.5) * Math.min(76, vw * 0.2), y: liftY, face: i < 2 ? 1 : -1 };
       if (!spot && finished) {
         goal = { x: vw / 2 + (i - 1.5) * Math.min(90, vw * 0.21), y: vh - 14, face: i < 2 ? 1 : -1 };
         hop = Math.abs(Math.sin(now / 190 + i * 0.8)) * 22;
       }
-      const resting = !spot && !riding && !finished;
-      if (resting && cursor !== undefined) goal.face = cursor > at[i].x ? 1 : -1; // they watch your cursor
 
-      const pos = at[i], ease = Math.min(1, 0.2 * ratio);
+      const ease = Math.min(1, 0.2 * ratio);
       const before = pos.x;
-      pos.x += (clamp(goal.x, 26, vw - 26) - pos.x) * ease;
-      pos.y += (clamp(goal.y, 120, vh - 6) - pos.y) * ease;
-      const walking = Math.hypot(goal.x - pos.x, goal.y - pos.y) > 24;
+      let stepX = (clamp(goal.x, 26, vw - 26) - pos.x) * ease;
+      let stepY = (clamp(goal.y, 120, vh - 6) - pos.y) * ease;
+      // coming off a job, travel back to the route instead of dashing there
+      const far = Math.hypot(stepX, stepY), limit = 7 * ratio;
+      if (idle && far > limit) {
+        stepX *= limit / far;
+        stepY *= limit / far;
+      }
+      pos.x += stepX;
+      pos.y += stepY;
+      const walking = Math.hypot(goal.x - pos.x, goal.y - pos.y) > 24 || (idle && !noticed && key === "beaver");
       const face = walking ? Math.sign(goal.x - pos.x) || goal.face : goal.face;
-      const lean = clamp((pos.x - before) * 1.4, -14, 14);
+      const cruising = idle && !noticed;
+      const lean = cruising && key === "jelly" ? face * 24 : cruising && key === "owl" ? face * 10 : clamp((pos.x - before) * 1.4, -14, 14);
       const crouch = work && work.t < 0.1 ? 1 - Math.sin((work.t / 0.1) * Math.PI) * 0.22 : 1;
-      const size = (small ? 0.7 : 1) * (spot || finished ? 1 : 0.8);
+      const size = (small ? 0.7 : 1) * (spot || finished ? 1 : 0.85);
       const w = workers[i];
       w.style.transform = `translate(${pos.x}px, ${pos.y - hop}px) scale(${size})`;
       (w.firstElementChild as SVGElement).style.transform = `rotate(${lean}deg) scale(${face * (2 - crouch)}, ${crouch})`;
       w.toggleAttribute("data-walk", walking);
       w.toggleAttribute("data-knock", !!goal.knock && !walking);
       w.toggleAttribute("data-peck", !!goal.peck && !walking);
-      w.toggleAttribute("data-nap", resting && nap);
+      w.toggleAttribute("data-fly", (key === "owl" || key === "pecker") && !spot && !riding && !finished && !noticed);
+      w.toggleAttribute("data-swim", key === "jelly" && cruising);
       w.querySelector(".pet")!.classList.toggle("working", !!spot);
 
       // Speech: a clicked pet answers, resting neighbours chat now and then, and sleepers snore.
       doing[i] = work ? `building “${work.job.label}”` : helping[i] ? "lending a hand" : CHAT[key];
       const turn = Math.floor(now / 3500) % 8;
-      const chatter = resting && !small && turn === i * 2 && now - stirred > 2500 ? CHAT[key] : "";
-      const text = said[i].until > now ? said[i].text : resting && nap ? "z z z" : chatter;
+      const chatter = idle && !small && turn === i * 2 && now - stirred > 2500 ? CHAT[key] : "";
+      const text = said[i].until > now ? said[i].text : chatter;
       const note = w.lastElementChild as HTMLElement;
       if (note.textContent !== text) note.textContent = text;
       // keep the bubble on screen near the edges
@@ -311,7 +337,7 @@ export function startBuild() {
     said[i] = { text: `${NAMES[CREW[i]]}: ${doing[i]}`, until: performance.now() + 2800 };
     stirred = performance.now();
   };
-  const point = (e: PointerEvent) => { cursor = e.clientX; stirred = performance.now(); };
+  const point = (e: PointerEvent) => { cursor = { x: e.clientX, y: e.clientY }; stirred = performance.now(); };
   layer.addEventListener("click", ask);
   window.addEventListener("pointermove", point, { passive: true });
 
