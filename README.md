@@ -2,6 +2,10 @@
 
 My recruiter-facing portfolio: a one-page Next.js site styled like a macOS desktop, where a dock at the bottom jumps between sections.
 
+**[Live site](https://mallankg.github.io/portfolio/)**
+
+![The portfolio home section: name, short intro, links, key numbers and the macOS-style dock](docs/images/home.jpg)
+
 ## What it shows
 
 - **Home**: who I am, links to my resume, GitHub, LinkedIn and email.
