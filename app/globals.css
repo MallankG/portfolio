@@ -41,6 +41,46 @@ main{overflow-x:clip}
 .card h1,.card h2,.card .links{width:fit-content}
 .worker{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:9}
 .worker>svg{position:absolute;left:-36px;top:-76px;width:72px;height:80px;overflow:visible}
+.worker .pet *{pointer-events:visiblePainted;cursor:pointer}
+/* walking, pecking, blinking and napping */
+.worker[data-walk] .leg{animation:step .28s ease-in-out infinite}
+.worker[data-walk] .leg + .leg{animation-delay:-.14s}
+.worker[data-walk] .pet:not(.pet-jelly) .bob{animation:waddle .28s ease-in-out infinite}
+.worker[data-peck] .pet .head{animation-duration:.18s}
+.worker[data-peck] .pet .bob{transform-origin:0 0;animation:lunge .18s ease-in-out infinite}
+.pet .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.2s infinite}
+.pet-jelly .eye{animation-delay:-1.3s}.pet-beaver .eye{animation-delay:-2.1s}.pet-pecker .eye{animation-delay:-3.2s}
+.worker[data-nap] .pet .eye{animation:none;transform:scaleY(.12)}
+.note{position:absolute;left:0;bottom:80px;translate:-50% 0;width:max-content;max-width:180px;padding:.25rem .55rem;font:.75rem/1.35 var(--mono),ui-monospace,monospace;text-align:center;background:var(--panel);color:var(--ink);border:2px solid var(--ink);border-radius:8px}
+.note:empty{display:none}
+.fx{position:fixed;left:0;top:0;width:8px;height:8px;margin:-4px;pointer-events:none;z-index:8}
+.fx-dust{border-radius:50%;background:var(--line)}
+.fx-spark{background:var(--accent);clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%)}
+.fx-zap{border-radius:50%;background:#8f7ae5;box-shadow:0 0 8px #8f7ae5}
+.fx-confetti{height:12px;border-radius:2px}
+.lift{position:fixed;left:50%;top:0;width:min(330px,86vw);height:14px;translate:-50% 0;pointer-events:none;z-index:8;background:var(--accent);border:3px solid var(--ink);border-radius:4px;opacity:0;transition:opacity .25s}
+.lift::before,.lift::after{content:"";position:absolute;bottom:100%;width:3px;height:70px;background:var(--line);left:10px}
+.lift::after{left:auto;right:10px}
+.lift[data-on]{opacity:1}
+@keyframes step{50%{transform:translateY(-5px)}}
+@keyframes waddle{50%{transform:rotate(6deg) translateY(-3px)}}
+@keyframes lunge{50%{transform:translateX(7px) rotate(12deg)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+
+/* finished drawings come alive */
+.flow{stroke-dasharray:2 22;opacity:0}
+.scene[data-done] .flow{opacity:1;animation:march .9s linear infinite}
+.scene[data-done] .live-wave{transform-origin:0 0;animation:wave 1.3s ease-in-out infinite}
+.scene[data-done] .live-ring{transform-origin:0 -58px;animation:ring 2.4s ease-in-out infinite}
+.scene[data-done] .live-swing{transform-origin:0 0;animation:swing 2.8s ease-in-out infinite}
+.scene[data-done] .live-ride{animation:ride 2.2s ease-in-out infinite alternate}
+.scene[data-done] .live-roll{animation:roll 1.4s linear infinite}
+@keyframes march{to{stroke-dashoffset:-48}}
+@keyframes wave{50%{transform:skewY(5deg) scaleX(.94)}}
+@keyframes ring{0%,40%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(7deg)}}
+@keyframes swing{25%{transform:rotate(3deg)}75%{transform:rotate(-3deg)}}
+@keyframes ride{from{transform:translateX(-22px)}to{transform:translateX(22px)}}
+@keyframes roll{to{transform:rotate(360deg)}}
 .worker[data-knock] .pet .bob{transform-origin:0 0;animation:knock .28s ease-in-out infinite}
 @keyframes knock{50%{transform:rotate(9deg) translateY(-3px)}}
 
