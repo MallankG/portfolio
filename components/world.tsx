@@ -7,7 +7,7 @@ const stops = () => [...document.querySelectorAll<HTMLElement>("[data-stop]")];
 
 /** Draws the island behind the page and moves it with the scroll. */
 export default function World({ shots }: { shots: Shots }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const world = useRef<SVGSVGElement>(null);
   const [skipped, setSkipped] = useState(false);
   const flat = useRef(false);
 
@@ -16,12 +16,7 @@ export default function World({ shots }: { shots: Shots }) {
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     const go = (i: number) => window.scrollTo({ top: stops()[i].offsetTop, behavior: reduce.matches ? "auto" : "smooth" });
-    let island: ReturnType<typeof createIsland>;
-    try {
-      island = createIsland(canvas.current!, shots, go);
-    } catch {
-      return; // no WebGL: the page reads fine on the plain sky
-    }
+    const island = createIsland(world.current!, shots, go);
     let frame = 0;
     const born = performance.now();
     const loop = () => {
@@ -48,7 +43,7 @@ export default function World({ shots }: { shots: Shots }) {
 
   return (
     <>
-      <canvas ref={canvas} className="world" aria-hidden="true" />
+      <svg ref={world} className="world" aria-hidden="true" />
       <button type="button" className="skip" aria-pressed={skipped} onClick={() => setSkipped(!skipped)}>
         {skipped ? "Animate the island" : "Skip the animation"}
       </button>

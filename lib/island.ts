@@ -1,507 +1,220 @@
-// The island: one plot per stop on the page. Each plot is a list of parts that the four pets
-// carry from a pile and fix in place; how far along each part is depends only on the scroll.
-import * as THREE from "three";
-import { makePets } from "./pets";
+// A flat, side-on island. Each stop on the page has a plot; a plot is a list of parts that the four
+// pets carry from a pile and fix in place. How far along each part is depends only on the scroll.
+import { pet } from "./crew";
+import type { Pet } from "./projects";
 
 const C = {
-  cream: 0xfff3e0, sand: 0xf1e2bd, grass: 0x9fd67f, soil: 0xbf8456, rock: 0x9a6a47, wood: 0x9b6a43, leaf: 0x55a862, leaf2: 0x76c270,
-  coral: 0xff6f59, blush: 0xffd3c9, violet: 0x6272e6, lilac: 0xbcc5ff, sun: 0xffcd4d, butter: 0xffe7a3, teal: 0x3fc1a8, mint: 0xbdf0e5,
-  navy: 0x1d3352, white: 0xffffff, red: 0xe2483d, sky: 0x8fd0ee,
+  cream: "#fff3e0", sand: "#f1e2bd", grass: "#8fce72", soil: "#b97c50", deep: "#9a6340", wood: "#9b6a43", leaf: "#4f9f5c", leaf2: "#72bd6c",
+  coral: "#ff6f59", blush: "#ffd3c9", violet: "#6272e6", lilac: "#bcc5ff", sun: "#ffcd4d", butter: "#ffe7a3", teal: "#3fc1a8", mint: "#bdf0e5",
+  navy: "#1d3352", white: "#ffffff", red: "#e2483d", rock: "#8a8fa8",
 };
-type V = [number, number, number];
-type Part = { mesh: THREE.Object3D; home: THREE.Vector3 };
-type Plot = { group: THREE.Group; parts: Part[]; centre: THREE.Vector3; face: number; view: { dist: number; height: number; look: number } };
-
-const mats = new Map<number, THREE.MeshStandardMaterial>();
-const mat = (color: number) => mats.get(color) ?? mats.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.82, flatShading: true })).get(color)!;
-function mesh(geo: THREE.BufferGeometry, color: number) {
-  const m = new THREE.Mesh(geo, mat(color));
-  m.castShadow = m.receiveShadow = true;
-  return m;
-}
-
-/** The little kit each building is made from. y is the bottom of the piece. */
-function kit(parts: Part[], group: THREE.Group, load: (url: string) => THREE.Texture) {
-  const put = (o: THREE.Object3D, x: number, y: number, z: number) => {
-    o.position.set(x, y, z);
-    group.add(o);
-    parts.push({ mesh: o, home: o.position.clone() });
-    return o;
-  };
-  return {
-    box: (w: number, h: number, d: number, color: number, [x, y, z]: V) => put(mesh(new THREE.BoxGeometry(w, h, d), color), x, y + h / 2, z),
-    cyl: (r: number, h: number, color: number, [x, y, z]: V, top = r, sides = 16) => put(mesh(new THREE.CylinderGeometry(top, r, h, sides), color), x, y + h / 2, z),
-    cone: (r: number, h: number, color: number, [x, y, z]: V, sides = 16) => put(mesh(new THREE.ConeGeometry(r, h, sides), color), x, y + h / 2, z),
-    ball: (r: number, color: number, [x, y, z]: V) => put(mesh(new THREE.IcosahedronGeometry(r, 1), color), x, y + r, z),
-    rod: (from: V, to: V, color: number, r = 0.07) => {
-      const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to);
-      const m = mesh(new THREE.CylinderGeometry(r, r, a.distanceTo(b), 6), color);
-      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
-      const c = a.add(b).multiplyScalar(0.5);
-      return put(m, c.x, c.y, c.z);
-    },
-    /** A framed screen showing a picture from the project. */
-    screen: (url: string, w: number, h: number, [x, y, z]: V) => {
-      const g = new THREE.Group();
-      const frame = mesh(new THREE.BoxGeometry(w + 0.3, h + 0.3, 0.25), C.navy);
-      const picture = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: load(url), toneMapped: false }));
-      picture.position.z = 0.14;
-      g.add(frame, picture);
-      return put(g, x, y + h / 2, z);
-    },
-  };
-}
-type Kit = ReturnType<typeof kit>;
+const CREW: Pet[] = ["owl", "beaver", "pecker", "jelly"];
+const GAP = 900; // distance between two plots
 export type Shots = { scrollxiv: string; agentwidget: string; relay: string };
 
+type Part = { svg: string; x: number; y: number };
+const INK = `stroke="${C.navy}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+/** Shapes are placed by their centre line `x` and the height of their foot above the ground. */
+const box = (x: number, y: number, w: number, h: number, fill: string, r = 6): Part => ({ svg: `<rect x="${x - w / 2}" y="${-y - h}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${INK}/>`, x, y: -y - h / 2 });
+const tri = (x: number, y: number, w: number, h: number, fill: string): Part => ({ svg: `<path d="M${x - w / 2} ${-y}L${x} ${-y - h}L${x + w / 2} ${-y}z" fill="${fill}" ${INK}/>`, x, y: -y - h / 2 });
+const ball = (x: number, y: number, r: number, fill: string): Part => ({ svg: `<circle cx="${x}" cy="${-y - r}" r="${r}" fill="${fill}" ${INK}/>`, x, y: -y - r });
+const dome = (x: number, y: number, r: number, fill: string): Part => ({ svg: `<path d="M${x - r} ${-y}a${r} ${r} 0 0 1 ${r * 2} 0z" fill="${fill}" ${INK}/>`, x, y: -y - r / 2 });
+const rod = (x1: number, y1: number, x2: number, y2: number, color: string, w = 8): Part => ({ svg: `<path d="M${x1} ${-y1}L${x2} ${-y2}" stroke="${color}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`, x: (x1 + x2) / 2, y: -(y1 + y2) / 2 });
+const screen = (url: string, x: number, y: number, w: number, h: number): Part => ({
+  svg: `<rect x="${x - w / 2 - 9}" y="${-y - h - 9}" width="${w + 18}" height="${h + 18}" rx="10" fill="${C.navy}"/><image href="${url}" x="${x - w / 2}" y="${-y - h}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`,
+  x, y: -y - h / 2,
+});
+const flag = (x: number, y: number, h: number, fill: string): Part[] => [rod(x, y, x, y + h, C.navy, 7), { svg: `<path d="M${x + 3} ${-y - h}h66l-16 22 16 22h-66z" fill="${fill}" ${INK}/>`, x: x + 34, y: -y - h + 22 }];
+
 /** The buildings, in the order of the stops on the page. */
-function buildings(shots: Shots): ((k: Kit) => void)[] {
+function buildings(shots: Shots): Part[][] {
+  const columns = (xs: number[], y: number, h: number) => xs.map((x) => box(x, y, 24, h, C.white));
   return [
-    // 0 base camp: a tent and a signpost
-    (k) => {
-      k.box(5, 0.3, 4, C.sand, [0, 0, 0]);
-      k.cone(1.7, 2, C.coral, [-0.9, 0.3, -0.4], 4);
-      k.box(0.25, 1.8, 0.25, C.wood, [1.6, 0.3, 0.6]);
-      k.box(1.7, 0.45, 0.15, C.cream, [1.6, 1.55, 0.75]);
-      k.box(1.4, 0.45, 0.15, C.sun, [1.7, 0.95, 0.75]);
-      k.box(0.8, 0.7, 0.8, C.wood, [0.4, 0.3, 1.2]);
-    },
+    // base camp
+    [box(0, 0, 420, 18, C.sand), tri(-90, 18, 200, 170, C.coral), tri(-90, 18, 66, 100, C.navy), box(110, 18, 18, 140, C.wood),
+      box(116, 122, 130, 34, C.cream), box(126, 76, 110, 34, C.sun), box(185, 18, 60, 52, C.wood)],
     // school
-    (k) => {
-      k.box(6, 0.4, 4.4, C.sand, [0, 0, 0]);
-      k.box(5.4, 0.3, 3.4, C.cream, [0, 0.4, -0.4]);
-      k.box(4.6, 2.3, 2, C.butter, [0, 0.7, -0.9]);
-      [-1.8, -0.6, 0.6, 1.8].forEach((x) => k.cyl(0.22, 2.3, C.white, [x, 0.7, 0.5]));
-      k.box(5.2, 0.4, 3.2, C.violet, [0, 3, -0.3]);
-      k.box(1.5, 1.4, 1.5, C.cream, [0, 3.4, -0.6]);
-      k.cyl(0.45, 0.1, C.navy, [0, 3.95, 0.2]);
-      k.cone(1.3, 1.1, C.violet, [0, 4.8, -0.6], 4);
-    },
+    [box(0, 0, 500, 24, C.sand), box(0, 24, 440, 22, C.cream), box(0, 46, 380, 170, C.butter), ...columns([-150, -75, 75, 150], 46, 170),
+      box(0, 46, 66, 100, C.navy), box(0, 216, 440, 34, C.violet), box(0, 250, 120, 90, C.cream), ball(0, 265, 28, C.white), tri(0, 340, 170, 90, C.violet)],
     // internships: a market desk and a sound studio
-    (k) => {
-      k.box(6.4, 0.4, 4.4, C.lilac, [0, 0, 0]);
-      k.box(2.6, 2.6, 2.2, C.white, [-1.6, 0.4, -0.8]);
-      k.box(2.9, 0.3, 2.5, C.navy, [-1.6, 3, -0.8]);
-      [0.6, 1.1, 0.9, 1.7].forEach((h, i) => k.box(0.35, h, 0.3, i === 3 ? C.coral : C.teal, [-2.4 + i * 0.55, 0.8, 0.45]));
-      k.box(2.4, 2, 2.2, C.blush, [1.7, 0.4, -0.8]);
-      k.cyl(1.2, 0.5, C.coral, [1.7, 2.4, -0.8], 0.8);
-      [0.35, 0.8, 1.25, 0.8, 0.35].forEach((h, i) => k.box(0.22, h, 0.2, C.violet, [0.9 + i * 0.4, 1.4 - h / 2, 0.4]));
-    },
+    [box(0, 0, 520, 24, C.lilac), box(-130, 24, 200, 230, C.white), box(-130, 254, 230, 26, C.navy),
+      ...[50, 95, 75, 140].map((h, i) => box(-195 + i * 43, 60, 26, h, i === 3 ? C.coral : C.teal)),
+      box(130, 24, 190, 170, C.blush), dome(130, 194, 105, C.coral),
+      ...[28, 62, 100, 62, 28].map((h, i) => box(70 + i * 30, 110 - h / 2, 16, h, C.violet, 8))],
     // what I do now: the help desk and the lab
-    (k) => {
-      k.box(6.4, 0.4, 4.4, C.butter, [0, 0, 0]);
-      k.box(2.6, 1, 1.1, C.wood, [-1.6, 0.4, 0.5]);
-      k.box(1.1, 0.75, 0.15, C.navy, [-1.6, 1.4, 0.4]);
-      k.box(2.8, 1.8, 0.2, C.white, [-1.6, 1.6, -1.2]);
-      k.box(0.2, 1.2, 0.2, C.navy, [-1.6, 0.4, -1.2]);
-      k.box(2.5, 2.2, 2.2, C.mint, [1.6, 0.4, -0.7]);
-      k.cone(1.9, 1.2, C.teal, [1.6, 2.6, -0.7], 4);
-      k.cone(0.6, 1.1, C.coral, [1.1, 0.4, 1.3]);
-      k.cyl(0.14, 0.5, C.white, [1.1, 1.4, 1.3]);
-      k.ball(0.35, C.violet, [2.3, 0.4, 1.3]);
-    },
-    // LatencyEngine: a tall rack tower
-    (k) => {
-      k.box(4.4, 0.5, 4, C.lilac, [0, 0, 0]);
-      [0, 1, 2, 3, 4].forEach((i) => {
-        k.box(2.6 - i * 0.18, 0.8, 2.4 - i * 0.18, i % 2 ? C.violet : C.navy, [0, 0.5 + i * 0.95, 0]);
-        k.box(1.7 - i * 0.15, 0.16, 0.1, i % 2 ? C.butter : C.teal, [0, 0.85 + i * 0.95, 1.22 - i * 0.09]);
-      });
-      k.cyl(0.12, 1.6, C.cream, [0, 5.25, 0]);
-      k.ball(0.34, C.sun, [0, 6.8, 0]);
-      k.cyl(0.55, 1.6, C.coral, [2.6, 0, 0.8]);
-      k.cyl(0.55, 1.0, C.sun, [-2.6, 0, 1]);
-    },
+    [box(0, 0, 520, 24, C.butter), box(-140, 130, 200, 130, C.white), box(-140, 24, 16, 106, C.navy), box(-140, 24, 190, 74, C.wood),
+      box(-140, 98, 90, 62, C.navy), box(130, 24, 200, 180, C.mint), tri(130, 204, 260, 100, C.teal), box(130, 24, 56, 90, C.navy),
+      tri(40, 24, 70, 90, C.coral), box(40, 100, 18, 40, C.white), ball(225, 24, 26, C.violet)],
+    // LatencyEngine: a rack tower
+    [box(0, 0, 440, 30, C.lilac), ...[0, 1, 2, 3, 4].flatMap((i) => [box(0, 30 + i * 70, 230 - i * 18, 66, i % 2 ? C.violet : C.navy), box(0, 56 + i * 70, 150 - i * 14, 14, i % 2 ? C.butter : C.teal)]),
+      rod(0, 380, 0, 450, C.navy), ball(0, 446, 28, C.sun), box(175, 30, 80, 130, C.coral, 30), box(-175, 30, 80, 90, C.sun, 30)],
     // ScrollXiv: a reading hall with a big screen
-    (k) => {
-      k.box(6, 0.4, 4.4, C.sand, [0, 0, 0]);
-      k.box(5.2, 1.3, 2.4, C.teal, [0, 0.4, -0.8]);
-      k.cyl(1.25, 1.1, C.mint, [0, 1.7, -0.9]);
-      k.ball(1.0, C.teal, [0, 2.3, -0.9]);
-      k.box(0.3, 1.2, 0.3, C.navy, [-1.7, 0.4, 1]);
-      k.box(0.3, 1.2, 0.3, C.navy, [1.7, 0.4, 1]);
-      k.screen(shots.scrollxiv, 4.6, 2.44, [0, 1.6, 1.1]);
-      [-2.5, -2.1, 2.3].forEach((x, i) => k.box(0.35, 0.9 + i * 0.2, 0.7, [C.coral, C.sun, C.violet][i], [x, 0.4, 1.4]));
-    },
+    [box(0, 0, 520, 26, C.sand), box(0, 26, 460, 110, C.teal), box(0, 136, 200, 70, C.mint), dome(0, 206, 84, C.teal), box(-170, 26, 22, 120, C.navy), box(170, 26, 22, 120, C.navy),
+      screen(shots.scrollxiv, 0, 70, 390, 206), box(-245, 26, 30, 70, C.coral), box(-215, 26, 24, 92, C.sun), box(238, 26, 34, 80, C.violet)],
     // Trojan Connect: a campus hall
-    (k) => {
-      k.box(6, 0.35, 4.6, C.cream, [0, 0, 0]);
-      k.box(5.2, 0.3, 3.8, C.sand, [0, 0.35, 0]);
-      k.box(4.4, 2.2, 2.2, C.blush, [0, 0.65, -0.6]);
-      [-1.9, -0.95, 0, 0.95, 1.9].forEach((x) => k.cyl(0.22, 2.2, C.white, [x, 0.65, 1.1]));
-      k.box(5, 0.45, 3.6, C.coral, [0, 2.85, 0.1]);
-      k.cone(2.6, 1.3, C.coral, [0, 3.3, 0.1], 4);
-      k.cyl(0.08, 1.3, C.navy, [0, 4.4, 0.1]);
-      k.box(1, 0.6, 0.08, C.sun, [0.55, 5.0, 0.1]);
-    },
+    [box(0, 0, 500, 24, C.cream), box(0, 24, 450, 20, C.sand), box(0, 44, 380, 190, C.blush), ...columns([-160, -80, 80, 160], 44, 190), box(0, 44, 70, 110, C.navy),
+      box(0, 234, 440, 36, C.coral), tri(0, 270, 420, 110, C.coral), ...flag(0, 370, 90, C.sun)],
     // TraceLayer: accounts joined by money paths
-    (k) => {
-      k.cyl(3.4, 0.35, C.navy, [0, 0, 0], 3.4, 32);
-      const posts: V[] = [[-2.2, 1.4, 0.8], [-0.8, 2.6, -1.4], [0.4, 1.7, 1.6], [1.9, 3.1, -0.6], [2.3, 1.2, 1.1], [0, 3.7, 0]];
-      posts.forEach(([x, y, z]) => k.cyl(0.14, y, C.lilac, [x, 0.35, z]));
-      posts.forEach(([x, y, z], i) => k.ball(i === 5 ? 0.62 : 0.4, i === 5 ? C.red : C.sun, [x, y + 0.1, z]));
-      [[0, 1], [1, 5], [5, 3], [0, 2], [2, 5], [3, 4]].forEach(([a, b]) => {
-        const p = posts[a], q = posts[b];
-        k.rod([p[0], p[1] + 0.5, p[2]], [q[0], q[1] + 0.5, q[2]], a === 5 || b === 5 ? C.coral : C.mint);
-      });
-    },
-    // AgentWidget: a control hut with a screen and three small watchers
-    (k) => {
-      k.box(5.6, 0.4, 4.4, C.butter, [0, 0, 0]);
-      k.box(3.6, 2.4, 2, C.sun, [-0.6, 0.4, -0.9]);
-      k.box(4.2, 0.4, 2.6, C.navy, [-0.6, 2.8, -0.9]);
-      k.screen(shots.agentwidget, 2.9, 2.62, [-0.7, 0.55, 0.25]);
-      [C.coral, C.teal, C.violet].forEach((c, i) => {
-        k.cyl(0.42, 0.5, C.cream, [1.9, 0.4, -1.1 + i * 1.2]);
-        k.ball(0.38, c, [1.9, 0.9, -1.1 + i * 1.2]);
-      });
-    },
+    (() => {
+      const at: [number, number][] = [[-200, 130], [-90, 270], [20, 160], [140, 310], [210, 110], [10, 380]];
+      const links = [[0, 1], [1, 5], [5, 3], [0, 2], [2, 5], [3, 4]];
+      return [box(0, 0, 500, 26, C.navy), ...at.map(([x, y]) => rod(x, 26, x, y, C.lilac, 12)),
+        ...links.map(([a, b]) => rod(...at[a], ...at[b], a === 5 || b === 5 ? C.coral : C.teal, 7)),
+        ...at.map(([x, y], i) => ball(x, y - (i === 5 ? 40 : 27), i === 5 ? 40 : 27, i === 5 ? C.red : C.sun))];
+    })(),
+    // AgentWidget: a control hut with a screen and three watchers
+    [box(0, 0, 520, 26, C.butter), box(-60, 26, 320, 250, C.sun), box(-60, 276, 370, 32, C.navy), screen(shots.agentwidget, -60, 46, 240, 208),
+      ...[C.coral, C.teal, C.violet].flatMap((c, i) => [box(175, 26 + i * 88, 74, 30, C.cream), dome(175, 56 + i * 88, 34, c)])],
     // Relay: a clinic
-    (k) => {
-      k.box(6, 0.4, 4.4, C.mint, [0, 0, 0]);
-      k.box(4.6, 1.8, 2.6, C.white, [0, 0.4, -0.7]);
-      k.box(3, 1.4, 2.2, C.white, [0, 2.2, -0.8]);
-      k.box(3.4, 0.3, 2.6, C.teal, [0, 3.6, -0.8]);
-      k.box(0.3, 1.1, 0.2, C.red, [0, 2.35, 0.4]);
-      k.box(1.1, 0.3, 0.2, C.red, [0, 2.75, 0.4]);
-      k.screen(shots.relay, 3.4, 1.91, [0, 0.45, 0.85]);
-    },
+    [box(0, 0, 520, 26, C.mint), box(0, 26, 420, 170, C.white), box(0, 196, 270, 130, C.white), box(0, 326, 310, 28, C.teal),
+      box(0, 222, 34, 92, C.red), box(0, 251, 92, 34, C.red), screen(shots.relay, 0, 42, 250, 140)],
     // the dock: one crate for every other project
-    (k) => {
-      k.box(6.5, 0.3, 4.5, C.wood, [0, 0, 0]);
-      const colours = [C.coral, C.sun, C.teal, C.violet, C.lilac, C.mint, C.blush, C.butter, C.sky];
-      colours.forEach((c, i) => {
-        const row = i < 5 ? 0 : i < 8 ? 1 : 2, col = i - [0, 5, 8][row];
-        k.box(1.05, 0.95, 1.2, c, [-2.4 + col * 1.2 + row * 0.6, 0.3 + row * 0.96, 0]);
-      });
-    },
+    [box(0, 0, 540, 26, C.wood), ...[C.coral, C.sun, C.teal, C.violet, C.lilac, C.mint, C.blush, C.butter, "#8fd0ee"].map((c, i) => {
+      const row = i < 5 ? 0 : i < 8 ? 1 : 2, col = i - [0, 5, 8][row];
+      return box(-192 + col * 96 + row * 48, 26 + row * 82, 88, 78, c);
+    })],
     // the lighthouse: research and wins
-    (k) => {
-      k.cyl(2.4, 0.5, C.rock, [0, 0, 0], 2.1, 9);
-      [0, 1, 2, 3].forEach((i) => k.cyl(1.25 - i * 0.14, 1.15, i % 2 ? C.coral : C.white, [0, 0.5 + i * 1.15, 0], 1.11 - i * 0.14));
-      k.cyl(1.1, 0.2, C.navy, [0, 5.1, 0]);
-      k.cyl(0.6, 0.8, C.butter, [0, 5.3, 0]);
-      k.cone(0.95, 0.8, C.navy, [0, 6.1, 0]);
-    },
+    [dome(0, -10, 190, C.rock), ...[0, 1, 2, 3].map((i) => box(0, 130 + i * 62, 140 - i * 18, 62, i % 2 ? C.coral : C.white, 2)),
+      box(0, 378, 130, 18, C.navy), box(0, 396, 72, 58, C.butter), tri(0, 454, 120, 60, C.navy)],
     // leadership: a podium and pennants
-    (k) => {
-      k.cyl(3.2, 0.35, C.blush, [0, 0, 0], 3.2, 32);
-      k.box(1.5, 1.6, 1.4, C.sun, [0, 0.35, 0]);
-      k.box(1.5, 1.1, 1.4, C.lilac, [-1.55, 0.35, 0]);
-      k.box(1.5, 0.7, 1.4, C.coral, [1.55, 0.35, 0]);
-      k.ball(0.4, C.butter, [0, 1.95, 0]);
-      [[-2.3, C.violet], [0, C.coral], [2.3, C.teal]].forEach(([x, c]) => {
-        k.cyl(0.08, 3.4, C.navy, [x, 0.35, -1.6]);
-        k.box(1, 0.65, 0.08, c, [x + 0.55, 3, -1.6]);
-      });
-    },
-    // off the clock: a mountain to hike, a goal and a ball, a little stage
-    (k) => {
-      k.cyl(4, 0.3, C.grass, [0, 0, 0], 4, 32);
-      k.cone(2.2, 3.8, C.rock, [-1.1, 0.3, -1.4], 7);
-      k.cone(0.74, 1.3, C.white, [-1.1, 2.8, -1.4], 7);
-      k.cone(1.4, 2.3, C.soil, [0.6, 0.3, -2], 6);
-      [[-0.2, 0.4], [-0.6, 0.1], [-0.8, -0.3]].forEach(([x, z]) => k.cyl(0.2, 0.12, C.cream, [x, 0.3, z]));
-      k.rod([1.3, 0.3, -0.4], [1.3, 1.9, -0.4], C.white, 0.1);
-      k.rod([3.2, 0.3, -0.4], [3.2, 1.9, -0.4], C.white, 0.1);
-      k.rod([1.3, 1.9, -0.4], [3.2, 1.9, -0.4], C.white, 0.1);
-      k.ball(0.42, C.white, [2.2, 0.3, 0.7]);
-      k.box(3, 0.45, 1.6, C.violet, [-1.7, 0.3, 1.5]);
-      k.box(0.7, 1.1, 0.6, C.navy, [-2.8, 0.75, 1.3]);
-      k.box(0.7, 1.1, 0.6, C.navy, [-0.6, 0.75, 1.3]);
-      k.ball(0.38, C.coral, [-1.7, 0.75, 1.6]);
-      k.rod([-1.55, 1.3, 1.7], [-1.0, 2.2, 1.7], C.wood, 0.09);
-    },
-    // the middle of the island: a flag, to finish
-    (k) => {
-      k.cyl(2.6, 0.45, C.cream, [0, 0, 0], 2.3, 24);
-      k.cyl(1.6, 0.4, C.sand, [0, 0.45, 0], 1.45, 24);
-      k.cyl(0.14, 4.6, C.navy, [0, 0.85, 0]);
-      k.box(2.4, 1.4, 0.12, C.coral, [1.25, 3.9, 0]);
-      k.ball(0.26, C.sun, [0, 5.45, 0]);
-    },
+    [box(0, 0, 500, 24, C.blush), ...flag(-200, 24, 260, C.violet), ...flag(-30, 24, 330, C.coral), ...flag(140, 24, 260, C.teal),
+      box(0, 24, 130, 140, C.sun), box(-135, 24, 130, 100, C.lilac), box(135, 24, 130, 66, C.coral), ball(0, 164, 30, C.butter)],
+    // off the clock: a mountain, a goal and a ball, a little stage
+    [box(0, 0, 580, 22, C.grass), tri(-120, 22, 300, 290, C.rock), tri(-120, 228, 90, 84, C.white), tri(20, 22, 220, 180, C.soil), ball(-95, 30, 9, C.cream), ball(-112, 62, 9, C.cream), ball(-105, 96, 9, C.cream),
+      rod(105, 22, 105, 140, C.white, 12), rod(265, 22, 265, 140, C.white, 12), rod(105, 140, 265, 140, C.white, 12), ball(185, 22, 28, C.white),
+      box(-205, 22, 190, 36, C.violet), box(-265, 58, 46, 80, C.navy), box(-145, 58, 46, 80, C.navy), ball(-205, 58, 26, C.coral), rod(-196, 92, -165, 168, C.wood, 10)],
+    // the end of the island: a flag
+    [box(0, 0, 380, 30, C.cream), box(0, 30, 250, 30, C.sand), rod(0, 60, 0, 420, C.navy, 12), { svg: `<path d="M6 -420h190l-44 56 44 56H6z" fill="${C.coral}" ${INK}/>`, x: 100, y: -364 }, ball(0, 418, 18, C.sun)],
   ];
 }
 
-const RING = 25;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (t: number) => t * t * (3 - 2 * t);
-/** The camera flies to the next stop first, so most of the building happens in full view. */
-export const travel = (s: number) => {
-  const i = Math.floor(s), f = smooth(clamp((s - i - 0.3) / 0.42));
-  return { from: i, to: i + 1, f };
-};
+const tree = (x: number, s: number, fill: string) => `<g transform="translate(${x} 0) scale(${s})"><rect x="-8" y="-60" width="16" height="60" fill="${C.wood}" ${INK}/><circle cy="-92" r="46" fill="${fill}" ${INK}/></g>`;
+const cloud = (x: number, y: number, s: number) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 40a30 30 0 0 1 30-30a42 42 0 0 1 78-6a30 30 0 0 1 36 36z" fill="#fff"/>`;
 
-export function createIsland(canvas: HTMLCanvasElement, shots: Shots, onPick: (stop: number) => void) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 400);
-  const sun = new THREE.DirectionalLight(0xfff1d8, 2.1);
-  sun.position.set(18, 34, 14);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, far: 120 });
-  sun.shadow.bias = -0.0004;
-  scene.add(new THREE.HemisphereLight(0xdff2ff, 0x8a7a5a, 1.5), sun);
+export function createIsland(svg: SVGSVGElement, shots: Shots, onPick: (stop: number) => void) {
+  const plots = buildings(shots);
+  const END = plots.length - 1;
+  const wide = END * GAP;
+  const hills = Array.from({ length: 26 }, (_, i) => `<ellipse cx="${i * 330 - 300}" cy="20" rx="260" ry="${120 + (i % 3) * 50}" fill="${i % 2 ? "#b7e0b0" : "#a9d8b4"}"/>`).join("");
+  const clouds = Array.from({ length: 16 }, (_, i) => cloud(i * 340 - 200, -620 + (i % 4) * 55, 0.8 + (i % 3) * 0.3)).join("");
+  const trees = Array.from({ length: END + 2 }, (_, i) => tree((i - 0.5) * GAP - 40, 0.9, C.leaf) + tree((i - 0.5) * GAP + 55, 0.65, C.leaf2)).join("");
+  const ground = `<path d="M-900 0H${wide + 900}q60 90 -40 170q-200 90 -500 60H-400q-520 -10 -540 -130q-10 -70 40 -100z" fill="${C.soil}" ${INK}/>
+    <path d="M-890 150q300 70 700 40t900 30t900 -20" stroke="${C.deep}" stroke-width="22" fill="none" stroke-linecap="round" opacity=".6"/>
+    <rect x="-930" y="-6" width="${wide + 1860}" height="44" rx="20" fill="${C.grass}" ${INK}/>`;
 
-  // ground: grass over soil, a beach ring, the sea, a path to every plot, trees and clouds
-  const slab = (r: number, h: number, y: number, color: number, top = r) => {
-    const m = mesh(new THREE.CylinderGeometry(top, r, h, 48), color);
-    m.position.y = y - h / 2;
-    m.castShadow = false;
-    scene.add(m);
-    return m;
-  };
-  slab(33, 0.6, 0, C.grass);
-  slab(34.8, 0.7, -0.45, C.sand);
-  slab(27, 4, -1.1, C.rock, 34);
-  const sea = new THREE.Mesh(new THREE.CircleGeometry(160, 64), new THREE.MeshStandardMaterial({ color: C.sky, roughness: 0.4 }));
-  sea.rotation.x = -Math.PI / 2;
-  sea.position.y = -3.4;
-  sea.receiveShadow = true;
-  scene.add(sea);
+  svg.innerHTML = `<g class="sky">${clouds}</g><g class="far">${hills}</g><g class="near">${ground}${trees}
+    ${plots.map((parts, i) => `<g class="plot" data-plot="${i}" transform="translate(${i * GAP} -6)">${parts.map((p) => `<g class="part">${p.svg}</g>`).join("")}</g>`).join("")}
+    ${CREW.map((k) => `<g class="worker" data-worker="${k}">${pet(k)}</g>`).join("")}
+    <g class="party">${Array.from({ length: 70 }, (_, i) => `<rect width="12" height="12" rx="3" fill="${[C.coral, C.sun, C.teal, C.violet][i % 4]}"/>`).join("")}</g></g>`;
 
-  const makers = buildings(shots);
-  const END = makers.length - 1; // the flag in the middle; every other plot is on the ring
-  const angle = (i: number) => (i / END) * Math.PI * 2;
-  const loader = new THREE.TextureLoader();
-  const textures: THREE.Texture[] = [];
-  const load = (url: string) => {
-    const t = loader.load(url);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
-    textures.push(t);
-    return t;
-  };
-  const plots: Plot[] = makers.map((make, i) => {
-    const centre = i === END ? new THREE.Vector3() : new THREE.Vector3(Math.sin(angle(i)) * RING, 0, Math.cos(angle(i)) * RING);
-    const face = i === END ? 0 : angle(i);
-    const group = new THREE.Group();
-    group.position.copy(centre);
-    group.rotation.y = face;
-    group.userData.stop = i;
-    scene.add(group);
-    const parts: Part[] = [];
-    make(kit(parts, group, load));
-    // a bare plot shows where something will go up
-    const pad = mesh(new THREE.CylinderGeometry(3.9, 3.9, 0.12, 32), C.sand);
-    pad.position.set(centre.x, 0.02, centre.z);
-    pad.castShadow = false;
-    scene.add(pad);
-    if (i < END) {
-      for (let k = 1; k < 13; k++) {
-        const stone = mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.1, 8), C.cream);
-        stone.position.set(centre.x * (k / 13), 0.03, centre.z * (k / 13));
-        stone.castShadow = false;
-        scene.add(stone);
-      }
-    }
-    return { group, parts, centre, face, view: { dist: 19, height: 9.5, look: 2.4 } };
-  });
-  let seed = 11;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 150; i++) {
-    const a = rnd() * Math.PI * 2, r = 6 + rnd() * 25;
-    const x = Math.sin(a) * r, z = Math.cos(a) * r;
-    // keep plots, paths and camera sight lines clear
-    if (plots.some((p) => Math.hypot(p.centre.x - x, p.centre.z - z) < 6)) continue;
-    const off = Math.abs((((a / (Math.PI * 2)) * END) % 1) - 0.5);
-    if (off > 0.34 || r > 29) continue;
-    const s = 0.6 + rnd() * 0.7;
-    const trunk = mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.9, 6), C.wood);
-    trunk.position.set(x, 0.45 * s, z);
-    trunk.scale.setScalar(s);
-    const crown = mesh(new THREE.IcosahedronGeometry(0.85, 0), rnd() < 0.5 ? C.leaf : C.leaf2);
-    crown.position.set(x, 1.45 * s, z);
-    crown.scale.setScalar(s);
-    scene.add(trunk, crown);
-  }
-  const clouds = Array.from({ length: 7 }, (_, i) => {
-    const g = new THREE.Group();
-    for (let k = 0; k < 4; k++) {
-      const puff = mesh(new THREE.IcosahedronGeometry(1.3 - Math.abs(k - 1.5) * 0.3, 1), C.white);
-      puff.position.set(k * 1.4, rnd() * 0.4, rnd());
-      puff.castShadow = false;
-      g.add(puff);
-    }
-    g.position.set(-60 + i * 19, -0.5 + rnd() * 2, -46 - rnd() * 30);
-    scene.add(g);
-    return g;
-  });
-
-  const pets = makePets();
-  pets.forEach((p, i) => {
-    p.root.scale.setScalar(1.15);
-    p.root.position.set(plots[0].centre.x + i * 1.4 - 2, 0, plots[0].centre.z + 3);
-    scene.add(p.root);
-  });
-  const fireworks = Array.from({ length: 70 }, (_, i) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), new THREE.MeshBasicMaterial({ color: [C.coral, C.sun, C.teal, C.violet][i % 4] }));
-    scene.add(m);
-    return m;
-  });
+  const [sky, far, near] = ["sky", "far", "near"].map((c) => svg.querySelector<SVGGElement>(`.${c}`)!);
+  const partEls = [...svg.querySelectorAll(".plot")].map((g) => [...g.querySelectorAll<SVGGElement>(".part")]);
+  const workers = [...svg.querySelectorAll<SVGGElement>(".worker")];
+  const sparks = [...svg.querySelectorAll<SVGRectElement>(".party rect")];
+  const at = workers.map((_, i) => ({ x: i * 90 - 180, y: 0 }));
+  const shown = plots.map(() => -1);
 
   let width = 1, height = 1;
   const resize = () => {
     width = window.innerWidth;
     height = window.innerHeight;
-    renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    // the panel covers the left side (or the bottom on a phone), so the island is framed in what is left
-    if (width > 860) camera.setViewOffset(width, height, -Math.min(width * 0.21, 270), 0, width, height);
-    else camera.setViewOffset(width, height, 0, height * 0.2, width, height);
-    camera.updateProjectionMatrix();
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   };
   resize();
 
-  const tmp = new THREE.Vector3();
-  const cameraFor = (i: number) => {
-    const plot = plots[i];
-    const wide = i === 0 || i === END;
-    const zoom = width > 860 ? 1 : Math.max(1.15, 0.9 / camera.aspect);
-    const dist = (wide ? (i ? 70 : 46) : plot.view.dist) * zoom;
-    const high = (wide ? (i ? 40 : 24) : plot.view.height) * zoom;
-    const a = i === END ? angle(END - 1) + 0.35 : plot.face;
-    const look = i === 0 ? plot.centre.clone().multiplyScalar(0.6) : plot.centre.clone();
-    look.y = wide ? 0.5 : plot.view.look;
-    return { look, pos: new THREE.Vector3(look.x + Math.sin(a) * dist, high, look.z + Math.cos(a) * dist), a };
-  };
-
-  /** Where part `n` of a plot is, and which pet has it, when the plot is `p` built. */
-  const place = (plot: Plot, p: number, work: ({ pos: THREE.Vector3; hammer: boolean } | undefined)[]) => {
-    const rounds = Math.ceil(plot.parts.length / 4);
-    plot.parts.forEach(({ mesh: m, home }, n) => {
+  type Work = { x: number; y: number; hammer: boolean } | undefined;
+  /** Moves each part of plot `i` to where it is when the plot is `p` built, and notes what the pets are on. */
+  const place = (i: number, p: number, work: Work[] | null) => {
+    if (!work && shown[i] === p) return;
+    shown[i] = p;
+    const parts = plots[i], rounds = Math.ceil(parts.length / 4);
+    parts.forEach(({ x, y }, n) => {
       const lane = n % 4, slot = Math.floor(n / 4);
-      // lanes are a little out of step so the four do not move as one
-      const t = clamp((p * (rounds + 0.3) - slot - lane * 0.1) / 1);
-      m.visible = t > 0.001;
-      const pile = tmp.set((lane - 1.5) * 2.6, 0.6, 4.2);
+      const t = clamp(p * (rounds + 0.3) - slot - lane * 0.1);
+      const el = partEls[i][n];
+      el.style.display = t > 0.001 ? "" : "none";
       const f = smooth(clamp(t / 0.72));
-      m.position.lerpVectors(pile, home, f);
-      m.position.y += Math.sin(f * Math.PI) * 2.2;
+      const pileX = (lane - 1.5) * 150, pileY = -30;
+      const dx = (pileX - x) * (1 - f), dy = (pileY - y) * (1 - f) - Math.sin(f * Math.PI) * 130;
       const land = t > 0.72 && t < 1 ? Math.sin(((t - 0.72) / 0.28) * Math.PI) : 0;
-      m.scale.set(1 + land * 0.1, 1 - land * 0.16, 1 + land * 0.1).multiplyScalar(0.5 + 0.5 * Math.min(1, t * 4));
-      if (t > 0 && t < 1) {
-        const carrying = t < 0.72;
-        const spot = carrying
-          ? new THREE.Vector3(m.position.x, m.position.y - 0.4, m.position.z + 1.5)
-          : new THREE.Vector3(home.x + (lane < 2 ? -1.2 : 1.2), Math.max(0, home.y - 0.9), home.z + 1.4);
-        work[lane] = { pos: plot.group.localToWorld(spot), hammer: !carrying };
+      el.setAttribute("transform", t >= 1 ? "" : `translate(${x + dx} ${y + dy}) scale(${1 + land * 0.1} ${1 - land * 0.14}) translate(${-x} ${-y})`);
+      if (work && t > 0 && t < 1) {
+        work[lane] = t < 0.72
+          ? { x: i * GAP + x + dx, y: y + dy + 80, hammer: false }
+          : { x: i * GAP + x + (lane < 2 ? -62 : 62), y: Math.min(0, y + 62), hammer: true };
       }
     });
   };
 
-  const look = new THREE.Vector3(), eye = new THREE.Vector3();
-  let first = true, last = performance.now();
-  let drift = { x: 0, y: 0 };
+  let first = true, last = performance.now(), camX = 0, camZoom = 1;
   const render = (s: number, intro: number, instant: boolean) => {
     const now = performance.now(), time = now / 1000;
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    const ease = first || instant ? 1 : 1 - Math.exp(-dt * 7);
-    const { from, to, f } = travel(s);
-    const a = cameraFor(Math.min(END, from)), b = cameraFor(Math.min(END, to));
-    const goalLook = a.look.lerp(b.look, f), goalEye = a.pos.lerp(b.pos, f);
-    goalEye.y += Math.sin(f * Math.PI) * 6; // rise while flying between plots
-    goalEye.x += drift.x * 1.6;
-    goalEye.y += drift.y * 1.0;
-    look.lerp(goalLook, ease);
-    eye.lerp(goalEye, ease);
-    camera.position.copy(eye);
-    camera.lookAt(look);
+    const ease = first || instant ? 1 : 1 - Math.exp(-dt * 8);
+    // hold on a plot while it is read, then slide to the next before it is half built
+    const from = Math.floor(s), f = smooth(clamp((s - from - 0.3) / 0.42));
+    camX += (Math.min(END, from + f) * GAP - camX) * ease;
+    camZoom += (1 - Math.sin(f * Math.PI) * 0.22 - camZoom) * ease;
+    const side = width > 860;
+    const k = camZoom * (side ? Math.min((width - 500) / 660, (height - 130) / 620) : Math.min(width / 620, (height * 0.4) / 500));
+    const cx = side ? 480 + (width - 480) / 2 : width / 2, gy = side ? height * 0.8 : height * 0.43;
+    const layer = (el: SVGGElement, depth: number, lift: number) => el.setAttribute("transform", `translate(${cx - camX * depth * k} ${gy + lift * k}) scale(${k})`);
+    layer(sky, 0.2, 0);
+    layer(far, 0.55, -10);
+    layer(near, 1, 0);
 
-    const work: ({ pos: THREE.Vector3; hammer: boolean } | undefined)[] = [undefined, undefined, undefined, undefined];
+    const work: Work[] = [undefined, undefined, undefined, undefined];
     let current = 0;
-    plots.forEach((plot, i) => {
-      // done by the time the page reaches the stop
+    plots.forEach((_, i) => {
       const p = instant ? 1 : i === 0 ? intro : clamp((s - (i - 1) - 0.52) / 0.46);
       if (p > 0) current = i;
-      plot.group.updateMatrixWorld();
-      place(plot, p, p > 0 && p < 1 ? work : [undefined, undefined, undefined, undefined]);
+      place(i, p, p > 0 && p < 1 ? work : null);
     });
 
-    const plot = plots[current];
-    pets.forEach((pet, i) => {
-      const job = work[i];
-      let goal: THREE.Vector3;
-      if (job) goal = job.pos;
-      else {
-        // waiting: each one pottering about the newest building in its own way
-        const phase = time * (0.35 + i * 0.07) + i * 1.7;
-        // to the sides, so the building they just made stays in view
-        const wide = width > 860 ? 1 : 0.82;
-        const x = [-4.4, -3.4, 3.5, 4.4][i] * wide + Math.sin(phase) * 0.5;
-        const y = i === 1 ? 0 : i === 0 ? 3.6 + Math.sin(time * 1.4) * 0.4 : i === 2 ? 1.9 + Math.abs(Math.sin(time * 3)) * 0.5 : 3 + Math.sin(time * 2) * 0.55;
-        goal = plot.group.localToWorld(new THREE.Vector3(x, y, (i === 1 ? 3.4 : 2.6) + Math.cos(phase) * 0.5));
-      }
-      const before = pet.root.position.clone();
-      pet.root.position.lerp(goal, first || instant ? 1 : 1 - Math.exp(-dt * (job ? 11 : 3)));
-      const moved = pet.root.position.clone().sub(before);
-      const toCamera = Math.atan2(camera.position.x - pet.root.position.x, camera.position.z - pet.root.position.z);
-      const heading = moved.lengthSq() > 0.02 && !job ? Math.atan2(moved.x, moved.z) : job?.hammer ? toCamera + (i < 2 ? 0.7 : -0.7) : toCamera;
-      pet.root.rotation.y += Math.atan2(Math.sin(heading - pet.root.rotation.y), Math.cos(heading - pet.root.rotation.y)) * Math.min(1, dt * 9);
-      pet.root.rotation.z = i === 3 ? Math.sin(time * 1.7) * 0.12 : 0;
-      if (i === 3) pet.root.scale.set(1.15, 1.15 * (1 + Math.sin(time * 4) * 0.07), 1.15);
-      if (pet.tool) pet.tool.rotation.x = job?.hammer ? Math.abs(Math.sin(time * 13 + i)) * 1.1 - 0.2 : 0;
-      const flap = pet.root.position.y > 0.5 || job ? Math.sin(time * (i === 2 ? 22 : 11)) : Math.sin(time * 2) * 0.2;
-      pet.wings.forEach((w, k) => {
-        if (i === 3) w.rotation.x = Math.sin(time * 3 + k) * 0.35;
-        else w.rotation.z = (k ? 1 : -1) * flap * 0.7;
-      });
+    workers.forEach((w, i) => {
+      const job = work[i], pos = at[i];
+      const phase = time * (0.5 + i * 0.09) + i * 1.7;
+      // waiting: at the sides of the newest building, each in its own way
+      const goal = job ?? {
+        x: current * GAP + [-320, -250, 250, 320][i] * (side ? 1 : 0.85) + Math.sin(phase) * 28,
+        y: [-290 + Math.sin(time * 1.4) * 22, 0, -130 - Math.abs(Math.sin(time * 3)) * 40, -250 + Math.sin(time * 2) * 30][i],
+        hammer: false,
+      };
+      const e = first || instant ? 1 : 1 - Math.exp(-dt * (job ? 12 : 3.5));
+      const before = pos.x;
+      pos.x += (goal.x - pos.x) * e;
+      pos.y += (goal.y - pos.y) * e;
+      const moving = Math.abs(goal.x - pos.x) > 14;
+      const face = moving ? Math.sign(pos.x - before) || 1 : job ? (i < 2 ? 1 : -1) : pos.x < current * GAP ? 1 : -1;
+      w.setAttribute("transform", `translate(${pos.x} ${pos.y}) scale(${face * 1.15} 1.15)`);
+      w.toggleAttribute("data-walk", moving && i !== 3);
+      w.toggleAttribute("data-knock", goal.hammer && i < 2);
+      w.toggleAttribute("data-peck", goal.hammer && i === 2);
+      w.toggleAttribute("data-fly", (i === 0 || i === 2) && pos.y < -40);
+      w.toggleAttribute("data-swim", i === 3);
+      w.querySelector(".pet")!.classList.toggle("working", !!job);
     });
 
     const party = !instant && s > END - 0.05;
-    fireworks.forEach((m, i) => {
-      m.visible = party;
+    sparks.forEach((r, i) => {
+      r.style.display = party ? "" : "none";
       if (!party) return;
-      const burst = i % 5, age = (time * 0.6 + burst * 0.21) % 1, a1 = i * 2.4, up = ((i * 7) % 10) / 10 - 0.3;
-      const r = age * 4.2;
-      m.position.set((burst - 2) * 4 + Math.cos(a1) * r, 9 + (burst % 2) * 2 + up * r - age * age * 3, Math.sin(a1) * r);
-      m.scale.setScalar(1 - age);
+      const burst = i % 5, age = (time * 0.6 + burst * 0.21) % 1, a = i * 2.4;
+      r.setAttribute("x", String(wide + (burst - 2) * 130 + Math.cos(a) * age * 120));
+      r.setAttribute("y", String(-460 - (burst % 2) * 70 + Math.sin(a) * age * 120 + age * age * 90));
+      r.setAttribute("opacity", String(1 - age));
     });
-    clouds.forEach((c, i) => (c.position.x = ((c.position.x + 60 + dt * (0.5 + i * 0.07)) % 130) - 60));
-    renderer.render(scene, camera);
     first = false;
   };
 
-  // click a building to fly to it
-  const ray = new THREE.Raycaster();
-  const hit = (e: PointerEvent | MouseEvent) => {
-    ray.setFromCamera(new THREE.Vector2((e.clientX / width) * 2 - 1, -(e.clientY / height) * 2 + 1), camera);
-    const found = ray.intersectObjects(plots.map((p) => p.group), true).find((h) => {
-      let o: THREE.Object3D | null = h.object;
-      while (o) { if (!o.visible) return false; o = o.parent; }
-      return true;
-    });
-    let o: THREE.Object3D | null = found?.object ?? null;
-    while (o && o.userData.stop === undefined) o = o.parent;
-    return o?.userData.stop as number | undefined;
+  const click = (e: MouseEvent) => {
+    const plot = (e.target as Element).closest<SVGGElement>(".plot");
+    if (plot) onPick(Number(plot.dataset.plot));
   };
-  const click = (e: MouseEvent) => { const stop = hit(e); if (stop !== undefined) onPick(stop); };
-  const move = (e: PointerEvent) => {
-    drift = { x: e.clientX / width - 0.5, y: e.clientY / height - 0.5 };
-    canvas.style.cursor = hit(e) !== undefined ? "pointer" : "default";
-  };
-  canvas.addEventListener("click", click);
-  canvas.addEventListener("pointermove", move);
+  svg.addEventListener("click", click);
 
-  return {
-    render,
-    resize,
-    dispose: () => {
-      canvas.removeEventListener("click", click);
-      canvas.removeEventListener("pointermove", move);
-      scene.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return;
-        o.geometry.dispose();
-        (o.material as THREE.Material).dispose();
-      });
-      textures.forEach((t) => t.dispose());
-      mats.clear();
-      renderer.dispose();
-    },
-  };
+  return { render, resize, dispose: () => { svg.removeEventListener("click", click); svg.innerHTML = ""; } };
 }

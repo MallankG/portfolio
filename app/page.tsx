@@ -76,8 +76,8 @@ export default function Page() {
           <section key={p.name} id={p.name.replace(" ", "-")} className="stop" data-stop>
             <div className="hold">
               <article className="panel">
-                <p className="tags">{tags(p)}</p>
                 <h2>{p.name}</h2>
+                <p className="tags">{tags(p)}</p>
                 <p className="why">{p.why}</p>
                 <ul>{p.did.map((d) => <li key={d}>{d}</li>)}</ul>
                 <p className="stack">{p.stack}</p>

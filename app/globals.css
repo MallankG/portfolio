@@ -1,6 +1,6 @@
 :root{--sky:#cfe8f7;--paper:#fff;--ink:#17324a;--soft:#4a6478;--coral:#c93d28;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;background:linear-gradient(#a9d8f3,var(--sky) 45%,#e8f6fc);background-attachment:fixed;color:var(--ink);font:16px/1.55 var(--body),system-ui,sans-serif}
+body{margin:0;background:linear-gradient(#a9d8f3,var(--sky) 55%,#8fd0ee 80%,#66b7dd);background-attachment:fixed;color:var(--ink);font:16px/1.55 var(--body),system-ui,sans-serif}
 ::selection{background:var(--ink);color:#fff}
 h1,h2,h3,.brand,.big{font-family:var(--display),system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
 h1{font-size:clamp(2.6rem,6vw,4.2rem)}
@@ -11,7 +11,8 @@ p{margin:.55rem 0;text-wrap:pretty}
 a{color:inherit;text-underline-offset:.2em;font-weight:600}
 :focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:4px}
 
-.world{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;display:block;z-index:0}
+.world{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0;overflow:hidden}
+.world .plot{cursor:pointer}
 .bar{position:fixed;z-index:3;top:14px;left:clamp(12px,3vw,32px);right:clamp(12px,3vw,32px);display:flex;align-items:center;gap:20px;pointer-events:none}
 .bar>*{pointer-events:auto}
 .brand,.bar nav{background:var(--paper);border-radius:999px;padding:9px 18px;text-decoration:none;box-shadow:0 6px 18px #17324a22;white-space:nowrap}
@@ -57,3 +58,48 @@ summary span{color:var(--soft);font-size:.85rem}
 @media (max-width:420px){.bar nav a[href="#about"]{display:none}}
 @media (max-height:520px){.stop,.stop.first,.stop.last{height:auto;min-height:100vh}.hold{position:static;height:auto}.panel{max-height:none}}
 @media (max-width:560px){.brand{font-size:0;padding:9px 14px}.brand::after{content:"MG";font-size:1rem}.bar nav{font-size:.85rem}}
+
+/* the builders */
+/* walking, pecking and blinking */
+.worker[data-walk] .leg{animation:step .28s ease-in-out infinite}
+.worker[data-walk] .leg + .leg{animation-delay:-.14s}
+.worker[data-walk] .pet:not(.pet-jelly) .bob{animation:waddle .28s ease-in-out infinite}
+.worker[data-peck] .pet .head{animation-duration:.18s}
+.worker[data-peck] .pet .bob{transform-origin:0 0;animation:lunge .18s ease-in-out infinite}
+.pet .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.2s infinite}
+.pet-jelly .eye{animation-delay:-1.3s}.pet-beaver .eye{animation-delay:-2.1s}.pet-pecker .eye{animation-delay:-3.2s}
+/* off duty: flying and swimming */
+.pet .fly{display:none}
+.worker[data-fly] .pet .fly{display:inline;animation:flap-l .42s ease-in-out infinite}
+.worker[data-fly] .pet .fly-r{animation-name:flap-r}
+.pet .fly-l{transform-origin:-20px -40px}.pet .fly-r{transform-origin:20px -40px}
+.worker[data-fly] .pet-owl .arm{display:none}
+.worker[data-fly] .pet .wing{animation:flap .2s ease-in-out infinite}
+.worker[data-fly] .leg{opacity:.6}
+.worker[data-swim] .pet .bob{transform-origin:0 -50px;animation:pulse 1.5s ease-in-out infinite}
+.worker[data-swim] .pet .arm{animation-duration:.75s}
+@keyframes flap-l{0%,100%{transform:rotate(28deg)}50%{transform:rotate(-30deg)}}
+@keyframes flap-r{0%,100%{transform:rotate(-28deg)}50%{transform:rotate(30deg)}}
+@keyframes pulse{35%{transform:scale(1.14,.86)}65%{transform:scale(.9,1.12)}}
+
+/* finished drawings come alive */
+.worker[data-knock] .pet .bob{transform-origin:0 0;animation:knock .28s ease-in-out infinite}
+@keyframes knock{50%{transform:rotate(9deg) translateY(-3px)}}
+
+.pet .tool{transform-origin:17px -33px;animation:hit .55s ease-in infinite}
+.pet .head{transform-origin:-2px -52px;animation:peck .34s ease-in-out infinite}
+.pet .wing{transform-origin:-6px -44px;animation:flap .7s ease-in-out infinite}
+.pet-owl .arm{transform-origin:12px -28px;animation:scan 1.8s ease-in-out infinite}
+.pet-jelly .arm{transform-origin:0 -47px;animation:sway 1.6s ease-in-out infinite}
+.pet-jelly .drift{animation:float 2.4s ease-in-out infinite}
+.pet:not(.working) .tool,.pet:not(.working) .head,.pet:not(.working) .wing,.pet-owl:not(.working) .arm{animation-play-state:paused}
+.pet .bob{animation:breathe 2.6s ease-in-out infinite}
+@keyframes hit{0%,100%{transform:rotate(-55deg)}60%{transform:rotate(22deg)}}
+@keyframes peck{50%{transform:rotate(24deg)}}
+@keyframes flap{50%{transform:rotate(22deg)}}
+@keyframes scan{50%{transform:rotate(-12deg)}}
+@keyframes sway{50%{transform:skewX(9deg)}}
+@keyframes float{50%{transform:translateY(-12px)}}
+@keyframes breathe{50%{transform:translateY(-2px)}}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
