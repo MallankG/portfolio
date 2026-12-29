@@ -215,3 +215,4 @@ export const PROJECTS: Project[] = [
     ]
   }
 ];
+export const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");

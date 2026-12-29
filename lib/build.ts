@@ -3,7 +3,6 @@
 import gsap from "gsap";
 import { pet } from "./crew";
 import { burst } from "./fx";
-import { SCENES } from "./scenes";
 import type { Pet } from "./projects";
 
 const CREW: Pet[] = ["beaver", "jelly", "pecker", "owl"];
@@ -48,11 +47,11 @@ const along = (el: Element, t: number): Spot => {
   return { x: r.left + r.width * clamp(t), y: r.bottom + 40, face: 1, knock: true };
 };
 
-/** A shape in a drawing. Each pet brings it in its own way and fixes it with its own move. */
-function piece(el: SVGElement, side: number, who: Pet): Task {
+/** A shape in a drawing, or a screenshot. Each pet brings it in its own way and fixes it with its own move. */
+function piece(el: HTMLElement | SVGElement, side: number, who: Pet): Task {
   const r = el.getBoundingClientRect();
   const vw = document.documentElement.clientWidth;
-  const unit = el.ownerSVGElement!.getScreenCTM()!.a || 1;
+  const unit = (el instanceof SVGElement && el.ownerSVGElement!.getScreenCTM()!.a) || 1;
   const edge = (side < 0 ? 24 : vw - 24) - (r.left + r.width / 2);
   const from = {
     beaver: { x: edge, y: 30, rotation: side * 8, scale: 1 }, // hauled along from the side
@@ -80,7 +79,7 @@ function piece(el: SVGElement, side: number, who: Pet): Task {
   return {
     anim,
     spot,
-    label: el.textContent?.trim() || "a part",
+    label: el.dataset.label || "a part",
     // a free pet waits at the pile and tosses the piece over
     help: (t) => (who === "beaver" && t < 0.4 ? { x: side < 0 ? 40 : vw - 40, y: el.getBoundingClientRect().bottom + 60, face: -side, knock: t > 0.12 && t < 0.3 } : undefined),
     hit: { at: 0.76, el, fx: who === "pecker" ? "spark" : who === "jelly" ? "zap" : "dust" },
@@ -104,9 +103,21 @@ function wire(el: SVGPathElement): Task {
   };
 }
 
+/** A stretch of the ground line, laid left to right. */
+function line(el: HTMLElement): Task {
+  return {
+    anim: timeline().fromTo(el, { scaleX: 0, transformOrigin: "0 50%" }, { scaleX: 1, duration: 1, ease: "none" }, 0),
+    label: "the ground",
+    spot: (t) => {
+      const r = el.parentElement!.getBoundingClientRect();
+      return { x: r.left + r.width * t, y: r.bottom + 34, face: 1, knock: true };
+    },
+  };
+}
+
 /** A card: pushed in from the side, then its contents are written one after another. */
 function card(el: HTMLElement, parts: Element[], side: number): Task {
-  const anim = timeline().fromTo(el, { x: side * 220, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: 0.45, ease: "power2.out" }, 0);
+  const anim = timeline().fromTo(el, { x: side * 120, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: 0.45, ease: "power2.out" }, 0);
   // the frame lands with a small squash before anything is written on it
   anim.fromTo(el, { scaleY: 1 }, { scaleY: 0.985, duration: 0.03, yoyo: true, repeat: 1, immediateRender: false }, 0.45);
   const each = 0.5 / Math.max(1, parts.length);
@@ -135,36 +146,46 @@ function card(el: HTMLElement, parts: Element[], side: number): Task {
 /** Measures the page (at rest) and hands every piece to a pet, with the scroll range in which to build it. */
 function plan() {
   const crews: Job[][] = CREW.map(() => []);
-  const floors: { section: Element; scene: (typeof SCENES)[number]; from: number; to: number }[] = [];
   const vh = window.innerHeight;
-  SCENES.forEach((scene, f) => {
-    const section = document.getElementById(scene.id)!;
-    const top = section.getBoundingClientRect().top + window.scrollY;
-    // Starts as the floor comes on screen and is done when it fills the view.
-    const from = f ? top - vh * 0.8 : -INTRO, to = f ? top - 52 : 0;
-    floors.push({ section, scene, from, to });
-    const art = [...section.querySelectorAll<SVGElement>(".p, .w")].sort((a, b) => Number(a.dataset.a) - Number(b.dataset.a));
-    const box = section.querySelector<HTMLElement>(".card")!;
+  const last = document.documentElement.scrollHeight - vh;
+  // Things that stand side by side are one floor.
+  const floors: { top: number; units: HTMLElement[]; from: number; to: number }[] = [];
+  [...document.querySelectorAll<HTMLElement>("[data-floor]")]
+    .map((unit) => ({ unit, top: unit.getBoundingClientRect().top + window.scrollY }))
+    .sort((a, b) => a.top - b.top)
+    .forEach(({ unit, top }) => {
+      const floor = floors[floors.length - 1];
+      if (floor && top - floor.top < 80) floor.units.push(unit);
+      else floors.push({ top, units: [unit], from: 0, to: 0 });
+    });
+  const opening = floors.filter((f) => f.top < vh * 0.85).length;
+  floors.forEach((floor, f) => {
+    if (f < opening) {
+      floor.from = -INTRO + (INTRO * f) / opening;
+      floor.to = -INTRO + (INTRO * (f + 1)) / opening;
+    } else {
+      // Starts just before the floor comes on screen and is done by the middle of it.
+      floor.to = Math.min(floor.top - vh * 0.42, last - 2);
+      floor.from = Math.min(floor.top - vh * 1.05, floor.to - 200);
+    }
     const mine: ((who: Pet) => Task)[][] = CREW.map(() => []);
     const lightest = () => mine.reduce((best, list, i) => (list.length < mine[best].length ? i : best), 0);
-    let wires = 0;
-    art.forEach((el, i) => {
-      if (el instanceof SVGPathElement) mine[wires++ < 4 ? CREW.indexOf("owl") : lightest()].push(() => wire(el));
+    const all = <T extends Element>(selector: string) => floor.units.flatMap((unit) => [...unit.querySelectorAll<T>(selector)]);
+    all<HTMLElement>(".ground").forEach((el) => mine[lightest()].push(() => line(el)));
+    all<HTMLElement | SVGElement>(".p, .w, [data-hang]").forEach((el, i) => {
+      if (el instanceof SVGPathElement && el.classList.contains("w")) mine[lightest()].push(() => wire(el));
       else mine[lightest()].push((who) => piece(el, i % 2 ? 1 : -1, who));
     });
-    mine[lightest()].push(() => card(box, [...box.querySelectorAll("[data-job]")], f % 2 ? 1 : -1));
+    all<HTMLElement>("[data-card]").forEach((box, i) => mine[lightest()].push(() => card(box, [...box.querySelectorAll("[data-job]")], (f + i) % 2 ? 1 : -1)));
     mine.forEach((list, i) => {
-      const length = (to - from) / list.length;
-      list.forEach((make, k) => crews[i].push({ ...make(CREW[i]), start: from + k * length, end: from + (k + 1) * length }));
+      const length = (floor.to - floor.from) / list.length;
+      list.forEach((make, k) => crews[i].push({ ...make(CREW[i]), start: floor.from + k * length, end: floor.from + (k + 1) * length }));
     });
   });
 
   document.querySelectorAll<HTMLElement>("[data-flow]").forEach((el, i) => {
     const top = el.getBoundingClientRect().top + window.scrollY;
-    const side = i % 2 ? 1 : -1;
-    const job: Task = el.classList.contains("room")
-      ? card(el, [...el.querySelectorAll("[data-part]")], side)
-      : { anim: wipe(timeline(), el, 0, 1), spot: (t: number) => along(el, t), label: el.textContent?.trim().slice(0, 28) ?? "a list" };
+    const job: Task = { anim: wipe(timeline(), el, 0, 1), spot: (t: number) => along(el, t), label: el.textContent?.trim().slice(0, 28) ?? "a list" };
     crews[i % CREW.length].push({ ...job, start: top - vh, end: top - vh * 0.5 });
   });
 
@@ -186,9 +207,8 @@ function plan() {
 export function startBuild() {
   const layer = document.createElement("div");
   layer.setAttribute("aria-hidden", "true");
-  layer.innerHTML = `<div class="lift"></div>` + CREW.map((key) => `<div class="worker" data-worker="${key}"><svg viewBox="-45 -95 90 100">${pet(key)}</svg><span class="note"></span></div>`).join("");
+  layer.innerHTML = CREW.map((key) => `<div class="worker" data-worker="${key}"><svg viewBox="-45 -95 90 100">${pet(key)}</svg><span class="note"></span></div>`).join("");
   document.body.appendChild(layer);
-  const lift = layer.firstElementChild as HTMLElement;
   const workers = [...layer.querySelectorAll<HTMLElement>(".worker")];
   const at = workers.map((_, i) => ({ x: i % 2 ? window.innerWidth + 60 : -60, y: window.innerHeight - 20 }));
   const said = CREW.map(() => ({ text: "", until: 0 }));
@@ -199,7 +219,7 @@ export function startBuild() {
   let current: ReturnType<typeof plan>;
   const born = performance.now();
   let virtual = window.scrollY < 40 ? -INTRO : window.scrollY;
-  let lastY = window.scrollY, scrolled = born, stirred = born, party = false;
+  let lastY = window.scrollY, stirred = born, party = false;
   let cursor: { x: number; y: number } | undefined;
 
   const layout = () => {
@@ -216,15 +236,12 @@ export function startBuild() {
     const goalScroll = y + intro * Math.max(0, 1 - y / 200);
     virtual += (goalScroll - virtual) * Math.min(1, 0.18 * ratio);
     if (Math.abs(goalScroll - virtual) < 0.5) virtual = goalScroll;
-    if (y !== lastY) scrolled = stirred = now;
+    if (y !== lastY) stirred = now;
     lastY = y;
 
-    current.floors.forEach(({ section, scene, from, to }) => {
-      const p = clamp((virtual - from) / (to - from));
-      section.querySelector(".card")!.toggleAttribute("data-done", p > 0.99);
-      section.toggleAttribute("data-done", p > 0.99);
-      const log = section.querySelector(".log")!, line = "> " + scene.log[Math.min(4, Math.floor(p * 5))];
-      if (log.textContent !== line) log.textContent = line;
+    current.floors.forEach(({ units, from, to }) => {
+      const done = virtual >= from + (to - from) * 0.99;
+      units.forEach((unit) => unit.toggleAttribute("data-done", done));
     });
 
     // Move every piece to where the scroll says, and note what each pet is on.
@@ -252,24 +269,7 @@ export function startBuild() {
       if (spot && free >= 0) helping[free] = spot;
     });
 
-    const contact = current.floors[current.floors.length - 1];
-    const finished = virtual >= contact.to - 2;
-    const free = busy.every((b) => !b);
-    // Between floors, with nothing to build, the whole crew takes the lift.
-    let riding = free && !finished && now - scrolled < 450 && y > 80 && y < document.getElementById("projects")!.offsetTop - vh;
-    // The lift stays under whatever is still being read, and rises into the space as it empties.
-    let liftY = vh * 0.6;
-    if (riding) {
-      current.floors.forEach(({ section }) => {
-        const card = section.querySelector<HTMLElement>(".card")!;
-        const r = card.getBoundingClientRect();
-        if (r.bottom > 52 && r.top < vh && card.style.visibility !== "hidden") liftY = Math.max(liftY, r.bottom + 96);
-      });
-      riding = liftY <= vh - 12; // no room under the text: take the stairs
-    }
-    lift.toggleAttribute("data-on", riding);
-    lift.style.top = `${liftY}px`;
-
+    const finished = virtual >= current.floors[current.floors.length - 1].to - 2 && y > 80;
     if (finished && !party) burst(layer, "confetti", vw / 2, vh * 0.45);
     party = finished;
 
@@ -278,13 +278,12 @@ export function startBuild() {
       const work = busy[i];
       const spot = work?.job.spot(work.t) ?? helping[i];
       const pos = at[i];
-      const idle = !spot && !riding && !finished;
+      const idle = !spot && !finished;
       // a pet you point at stops to look at you, which also makes it easy to click
       const noticed = idle && cursor !== undefined && Math.hypot(cursor.x - pos.x, cursor.y - (pos.y - 35)) < 90;
       let goal: Spot = spot ?? roam(key, (now - born) / 1000, vw, vh);
       if (noticed) goal = { x: pos.x, y: pos.y, face: cursor!.x > pos.x ? 1 : -1 };
       let hop = 0;
-      if (!spot && riding) goal = { x: vw / 2 + (i - 1.5) * Math.min(76, vw * 0.2), y: liftY, face: i < 2 ? 1 : -1 };
       if (!spot && finished) {
         goal = { x: vw / 2 + (i - 1.5) * Math.min(90, vw * 0.21), y: vh - 14, face: i < 2 ? 1 : -1 };
         hop = Math.abs(Math.sin(now / 190 + i * 0.8)) * 22;
@@ -314,7 +313,7 @@ export function startBuild() {
       w.toggleAttribute("data-walk", walking);
       w.toggleAttribute("data-knock", !!goal.knock && !walking);
       w.toggleAttribute("data-peck", !!goal.peck && !walking);
-      w.toggleAttribute("data-fly", (key === "owl" || key === "pecker") && !spot && !riding && !finished && !noticed);
+      w.toggleAttribute("data-fly", (key === "owl" || key === "pecker") && !spot && !finished && !noticed);
       w.toggleAttribute("data-swim", key === "jelly" && cruising);
       w.querySelector(".pet")!.classList.toggle("working", !!spot);
 
@@ -369,6 +368,6 @@ export function startBuild() {
     window.removeEventListener("pointermove", point);
     context?.revert();
     layer.remove();
-    document.querySelectorAll(".card[data-done], .scene[data-done]").forEach((c) => c.removeAttribute("data-done"));
+    document.querySelectorAll("[data-floor][data-done]").forEach((c) => c.removeAttribute("data-done"));
   };
 }
