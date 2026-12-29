@@ -19,7 +19,8 @@ Four original pet builders (owl, beaver, woodpecker, jellyfish) assemble the pag
 
 ## Brand Commitments
 - Keep the four persistent builders and the build-as-you-scroll behaviour.
-- Project and portfolio layout takes its structure from https://priyansh-shah.vercel.app/ (reference only, no copied content or art).
+- Chosen by Mallank from mockups: the "tiny island" look, pets as the whole show, a few big showcases, and a site people remember.
+- Rejected: copying the reference site's layout, and a pixel-art world.
 
 ## Evidence on Hand
 Facts in `lib/profile.ts` and `lib/projects.ts`; screenshots in `assets/shots/` from the project repos. Do not invent claims beyond these.

@@ -6,17 +6,33 @@ export const LINKS = {
   resume: "https://drive.google.com/file/d/12o4LB4kmitKOuLRYIqNSWX35xZf_Hn4T/view",
 };
 
-export const EXPERIENCE = [
-  { title: "M.S. Computer Science", place: "University of Southern California", when: "Aug 2026 to May 2028",
-    points: ["Coursework: Analysis of Algorithms, Database Systems.", "Student worker in LE Tech at USC ITS."] },
+export const EDUCATION = [
+  { title: "M.S. Computer Science", place: "University of Southern California, Los Angeles", when: "Aug 2026 to May 2028", points: ["Coursework: Analysis of Algorithms, Database Systems."] },
+  { title: "B.Tech Information Technology, Honors in DevOps", place: "DJ Sanghvi College of Engineering, Mumbai", when: "Nov 2022 to May 2026", points: ["CGPA 9.05 out of 10."] },
+];
+
+export const INTERNSHIPS = [
   { title: "Software Engineer Intern", place: "Quickyearning, Mumbai", when: "Jul to Sep 2025",
     points: [
       "Built FastAPI and Pandas pipelines over NSE and BSE market data at 150 ms P80 latency, up to 3,000 instruments per stream.",
       "Designed a LangChain multi-agent system combining an LSTM forecaster with FinBERT sentiment, streamed over WebSockets.",
       "Led the move from React to Next.js server rendering and from Redux to Zustand.",
     ] },
-  { title: "B.Tech Information Technology, Honors in DevOps", place: "DJ Sanghvi College of Engineering, Mumbai", when: "Nov 2022 to May 2026",
-    points: ["CGPA 9.05 out of 10."] },
+  { title: "Software Engineer Intern", place: "Theta Sound, Chennai", when: "Feb to Jul 2025",
+    points: [
+      "Built real-time stress detection from earbud heart-rate signals with TensorFlow Lite, to trigger adaptive sound therapy.",
+      "Wrote a Python algorithm that models behaviour by time and place for context-aware automation.",
+      "Built an event-driven cloud system with Firebase Cloud Functions and the Web Audio API.",
+    ] },
+];
+
+export const ROLES = [
+  { title: "Student Worker, Learning Environments", place: "USC ITS", when: "2026 to now",
+    points: ["Frontline support on learning technology for faculty, staff and students, and classroom AV setup."] },
+  { title: "Researcher, AI Trust Lab (Transparency)", place: "USC", when: "Oct 2026 to now",
+    points: ["Blind-scored model responses, built the team's slide deck and contribute to the paper."] },
+  { title: "Research Assistant", place: "USC Civil and Environmental Engineering", when: "Starts Jan 2027",
+    points: ["Studying how community sentiment can signal disaster recovery."] },
 ];
 
 export const RESEARCH = [
