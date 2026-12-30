@@ -2,6 +2,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AGENTS, startBuild } from "@/lib/build";
+import { fit } from "@/lib/fit";
 
 const useStart = typeof window === "undefined" ? useEffect : useLayoutEffect;
 let skip = false; // remembered while moving between pages
@@ -10,6 +11,7 @@ export default function Build() {
   const layer = useRef<HTMLDivElement>(null);
   const path = usePathname();
   const [skipped, setSkipped] = useState(() => skip);
+  useStart(() => fit(), [path]);
   useStart(() => {
     if (skipped || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       delete document.documentElement.dataset.live;

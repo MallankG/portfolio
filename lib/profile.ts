@@ -8,7 +8,7 @@ export const LINKS = {
 
 export const EDUCATION = {
   usc: {
-    school: "University of Southern California", degree: "M.S. Computer Science", when: "Los Angeles",
+    school: "University of Southern California", degree: "M.S. Computer Science", when: "Los Angeles, Aug 2026 to May 2028",
     courses: ["Analysis of Algorithms (CSCI 570)", "Database Systems (CSCI 585)"],
     roles: [{ title: "Student Worker, Learning Environments", org: "USC ITS", when: "2026 to now",
       points: ["Frontline technical support on learning technology for faculty, staff and students.", "Sets up AV equipment, computers and projectors in classrooms."] }],

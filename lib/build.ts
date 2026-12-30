@@ -1,5 +1,5 @@
-// Code, then page, one screen at a time. When the scroll settles on a screen, four agents build it: a line of code,
-// then the part itself. Text is typed where the cursor is; cards and pictures are dragged in and dropped into place.
+// Code, then page, one screen at a time. Four agents build each screen as it scrolls in, and it is finished by the time
+// it locks in place (a screen already in place at load plays on its own clock): a line of code, then the part itself. Text is typed where the cursor is; cards and pictures are dragged in and dropped into place.
 import gsap from "gsap";
 
 export const AGENTS = [
@@ -13,8 +13,11 @@ const REMARKS = ["done", "that fits", "looks right", "next", "nice", "aligned"];
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const inOut = (n: number) => (n < 0.5 ? 4 * n * n * n : 1 - Math.pow(-2 * n + 2, 3) / 2);
 type Point = { x: number; y: number };
-type Task = { part: HTMLElement; line?: HTMLElement; kind: string; at: number; fly: number; work: number; from?: Point; side: number };
-type Screen = { el: HTMLElement; tasks: Task[]; state: "todo" | "running" | "done"; clock: number };
+type Task = { part: HTMLElement; line?: HTMLElement; kind: string; at: number; fly: number; work: number; from?: Point; side: number; done?: boolean };
+type Screen = { el: HTMLElement; tasks: Task[]; length: number; shown: number; intro: boolean; done: boolean };
+
+/** The fit-to-screen zoom on a part: offsets inside it are in unzoomed pixels. */
+const zoomOf = (part: HTMLElement) => Number(part.closest<HTMLElement>(".stage")?.style.zoom) || 1;
 
 /** Text elements of a part in reading order, without nesting. */
 function runs(part: HTMLElement) {
@@ -28,6 +31,7 @@ function type(task: Task, f: number): Point {
   const letters = [...task.part.querySelectorAll<HTMLElement>("[data-ch]")];
   const box = task.part.getBoundingClientRect();
   task.part.style.visibility = f > 0 ? "visible" : "hidden";
+  const z = zoomOf(task.part);
   if (letters.length) {
     const n = Math.floor(f * letters.length + 1e-6);
     letters.forEach((l, i) => l.toggleAttribute("data-off", i >= n));
@@ -45,10 +49,10 @@ function type(task: Task, f: number): Point {
     if (k <= 0 || k >= 1) { el.style.clipPath = ""; if (k >= 1) { const r = el.getBoundingClientRect(); at = { x: r.right - 8, y: r.bottom - 10 }; } return; }
     const r = el.getBoundingClientRect();
     const lh = parseFloat(getComputedStyle(el).lineHeight) || 24;
-    const lines = Math.max(1, Math.round(r.height / lh));
-    const p = k * lines, row = Math.floor(p), x = (p - row) * r.width, y0 = row * lh, y1 = (row + 1) * lh;
+    const lines = Math.max(1, Math.round(r.height / z / lh));
+    const p = k * lines, row = Math.floor(p), x = (p - row) * (r.width / z), y0 = row * lh, y1 = (row + 1) * lh;
     el.style.clipPath = `polygon(-4px -4px, calc(100% + 4px) -4px, calc(100% + 4px) ${y0}px, ${x}px ${y0}px, ${x}px ${y1}px, -4px ${y1}px)`;
-    at = { x: r.left + x, y: r.top + y0 + lh * 0.55 };
+    at = { x: r.left + x * z, y: r.top + (y0 + lh * 0.55) * z };
   });
   return at;
 }
@@ -74,14 +78,14 @@ export function startBuild(layer: HTMLElement) {
     const tasks = [title, ...parts].map((part, i): Task => {
       const kind = part.dataset.part || "text";
       const chars = part.textContent?.length || 1;
-      const work = kind === "title" ? 0.6 : kind === "text" ? Math.min(1, Math.max(0.35, chars / 260)) : 0.7;
-      const fly = 0.28;
+      const work = kind === "title" ? 0.45 : kind === "text" ? Math.min(0.8, Math.max(0.3, chars / 320)) : 0.55;
+      const fly = 0.22;
       const who = i % 4;
       const at = free[who];
       free[who] += fly + work + 0.08;
       return { part, line: i === 0 ? lines[0] : lines[i], kind, at, fly, work, side: i % 2 ? 1 : -1 };
     });
-    return { el, tasks, state: "todo", clock: 0 };
+    return { el, tasks, length: Math.max(...tasks.map((t) => t.at + t.fly + t.work)) + 0.05, shown: 0, intro: false, done: false };
   });
   root.dataset.live = "";
 
@@ -90,26 +94,19 @@ export function startBuild(layer: HTMLElement) {
   const carets = [...layer.querySelectorAll<HTMLElement>("[data-caret]")];
   const bots = nodes.map((node, i) => ({
     node, x: i % 2 ? window.innerWidth + 60 : -80, y: window.innerHeight * (0.3 + i * 0.15),
-    px: 0, task: null as Task | null, queue: [] as Task[], say: "", until: 0, label: "",
+    px: 0, say: "", until: 0, label: "",
   }));
   const mouse = { x: -1, y: -1 };
   const onMouse = (e: PointerEvent) => { mouse.x = e.clientX; mouse.y = e.clientY; };
   window.addEventListener("pointermove", onMouse);
 
-  let lastY = NaN, still = 0, time = 0, current: Screen | null = null;
+  let time = 0, current: Screen | null = null;
+  const nav = () => document.querySelector<HTMLElement>(".bar")?.offsetHeight ?? 0;
 
   const finish = (screen: Screen) => {
-    screen.tasks.forEach(show);
-    screen.state = "done";
-    bots.forEach((b) => { b.queue = []; b.task = null; });
-  };
-
-  const start = (screen: Screen) => {
-    if (current && current.state === "running") finish(current);
-    current = screen;
-    screen.state = "running";
-    screen.clock = 0;
-    bots.forEach((b, i) => { b.queue = screen.tasks.filter((_, k) => k % 4 === i); b.task = null; });
+    screen.tasks.forEach((task) => { task.done = true; task.part.removeAttribute("data-held"); show(task); });
+    screen.shown = 1;
+    screen.done = true;
   };
 
   const settle = (part: HTMLElement) => {
@@ -124,35 +121,53 @@ export function startBuild(layer: HTMLElement) {
     const dt = Math.min(0.05, gsap.ticker.deltaRatio() / 60);
     time += dt;
     const vw = window.innerWidth, vh = window.innerHeight;
-    still = Math.abs(window.scrollY - lastY) < 1 ? still + dt : 0;
-    lastY = window.scrollY;
 
-    // the screen the visitor is on, and whether the scroll has locked there
+    // the lowest unbuilt screen that has scrolled into view; how far it has come sets how far it is built
+    const top = nav();
+    let next: Screen | null = null, goal = 0;
     for (const screen of screens) {
+      if (screen.done) continue;
       const r = screen.el.getBoundingClientRect();
-      if (screen.state === "todo" && still > 0.09 && r.top < vh * 0.4 && r.bottom > vh * 0.55) start(screen);
-      if (screen.state === "running" && (r.bottom < vh * 0.25 || r.top > vh * 0.75)) finish(screen);
+      if (r.top > vh * 0.96) continue;
+      if (r.bottom < top + 40) { finish(screen); continue; }
+      if (next) finish(next);
+      next = screen;
+      goal = clamp((vh * 0.96 - r.top) / (vh * 0.96 - top - 6));
     }
-    const running = current?.state === "running" ? current : null;
-    if (running) running.clock += dt;
+    current = next ?? current;
+    const running = next;
+    if (running) {
+      if (running.intro) running.shown = clamp(running.shown + dt / running.length);
+      else if (goal > running.shown) running.shown = Math.min(goal, running.shown + (goal - running.shown) * (1 - Math.pow(1e-6, dt)) + dt * 0.02);
+      if (goal >= 1 && running.shown > 0.995) running.shown = 1;
+    }
+    const clock = running ? running.shown * running.length : 0;
 
     const statuses = current?.el.querySelectorAll<HTMLElement>("[data-status]");
     bots.forEach((bot, i) => {
-      if (running && !bot.task && bot.queue.length && running.clock >= bot.queue[0].at) {
-        bot.task = bot.queue.shift()!;
-        bot.task.from = { x: bot.x, y: bot.y };
+      let task: Task | null = null;
+      for (let k = i; running && k < running.tasks.length; k += 4) {
+        const t = running.tasks[k];
+        if (t.done || clock < t.at) continue;
+        if (clock < t.at + t.fly + t.work - 1e-6 && running.shown < 1) { task = t; task.from ??= { x: bot.x, y: bot.y }; break; }
+        t.done = true;
+        t.part.removeAttribute("data-held");
+        show(t);
+        if (t.kind === "box" || t.kind === "media") settle(t.part);
+        ripple(bot.node);
+        bot.say = REMARKS[Math.floor(Math.random() * REMARKS.length)];
+        bot.until = time + 0.8;
       }
-      const task = bot.task;
       let target: Point | null = null, label = "", caret: Point | null = null, slot: DOMRect | null = null, lean = 0;
 
-      if (running && task) {
-        const t = running.clock - task.at;
+      if (task) {
+        const t = clock - task.at;
         const carry = task.kind === "box" || task.kind === "media";
         if (task.line) task.line.style.clipPath = `inset(0 ${(1 - clamp(t / (task.fly + 0.15))) * 100}% 0 0)`;
         task.part.style.transform = "";
         const rect = task.part.getBoundingClientRect(); // its real place, read with no offset
         // cards come in from the side or from below, far enough to be seen travelling
-        const off = task.kind === "media" ? { x: vw * 0.32, y: 70 } : { x: task.side * vw * 0.14, y: vh * 0.3 };
+        const off = task.kind === "media" ? { x: vw * 0.32, y: 40 } : { x: task.side * vw * 0.2, y: 50 };
         const home = carry ? grip(rect) : { x: rect.left, y: rect.top + Math.min(30, rect.height / 2) };
         const pickup = carry ? { x: Math.min(vw - 40, Math.max(10, home.x + off.x)), y: Math.min(vh - 30, home.y + off.y) } : home;
 
@@ -161,7 +176,7 @@ export function startBuild(layer: HTMLElement) {
           const arc = Math.sin(k * Math.PI) * 70 * task.side;
           target = { x: from.x + (pickup.x - from.x) * k + arc * 0.4, y: from.y + (pickup.y - from.y) * k - Math.abs(arc) };
           label = "coming";
-        } else if (t < task.fly + task.work) {
+        } else {
           const k = clamp((t - task.fly) / task.work);
           if (carry) {
             const e = inOut(k), bow = Math.sin(k * Math.PI) * 60;
@@ -169,7 +184,7 @@ export function startBuild(layer: HTMLElement) {
             lean = (1 - e) * 4 * task.side;
             Object.assign(task.part.style, {
               visibility: "visible", position: "relative", zIndex: "5", opacity: String(clamp(k * 4)),
-              transform: `translate(${target.x - home.x}px, ${target.y - home.y}px) rotate(${lean}deg) scale(${0.94 + 0.06 * e})`,
+              transform: `translate(${(target.x - home.x) / zoomOf(task.part)}px, ${(target.y - home.y) / zoomOf(task.part)}px) rotate(${lean}deg) scale(${0.94 + 0.06 * e})`,
             });
             task.part.setAttribute("data-held", "");
             slot = rect;
@@ -180,13 +195,6 @@ export function startBuild(layer: HTMLElement) {
             caret = p;
             label = "typing";
           }
-        } else {
-          task.part.removeAttribute("data-held");
-          show(task);
-          if (task.kind === "box" || task.kind === "media") settle(task.part);
-          ripple(bot.node);
-          bot.task = null;
-          if (!bot.queue.length || Math.random() < 0.3) { bot.say = REMARKS[Math.floor(Math.random() * REMARKS.length)]; bot.until = time + 0.9; }
         }
       }
 
@@ -223,8 +231,13 @@ export function startBuild(layer: HTMLElement) {
       if (slot) Object.assign(slots[i].style, { transform: `translate(${slot.left}px, ${slot.top}px)`, width: `${slot.width}px`, height: `${slot.height}px` });
     });
 
-    if (running && !bots.some((b) => b.task || b.queue.length)) running.state = "done";
+    if (running && running.tasks.every((t) => t.done)) running.done = true;
   };
+  screens.forEach((screen) => {
+    const r = screen.el.getBoundingClientRect();
+    screen.intro = r.top <= nav() + 8 && r.bottom > window.innerHeight * 0.6; // already in place: nothing to scroll in
+    if (!screen.intro && r.bottom <= nav() + 8) finish(screen);
+  });
   gsap.ticker.add(tick);
 
   return () => {

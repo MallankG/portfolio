@@ -1,4 +1,4 @@
-/** One screen: an editor panel beside the page it builds. Each part has one line of code. */
+/** One screen, pinned while it is built: an editor panel beside the page it builds. Each part has one line of code. */
 export type Part = { code: string; node: React.ReactNode; kind?: "box" | "media" };
 
 const tint = (code: string) => code.split(/("[^"]*")/).map((s, i) => (s.startsWith('"') ? <em key={i}>{s}</em> : s));
@@ -25,9 +25,10 @@ export function Title({ text, tail = "", top }: { text: string; tail?: string; t
 
 const CREW = ["Claude", "GPT", "Antigravity", "Cursor"];
 
-export default function Block({ id, file, tag, attr, title, parts, layout }: { id?: string; file: string; tag: string; attr: string; title: React.ReactNode; parts: Part[]; layout?: "split" | "two" | "three" | "four" | "five" }) {
+export default function Block({ id, file, tag, attr, title, parts, layout }: { id?: string; file: string; tag: string; attr: string; title: React.ReactNode; parts: Part[]; layout?: "split" | "two" | "three" | "four" | "five" | "edu" }) {
   return (
     <section id={id} className={layout ? `block ${layout}` : "block"} data-build>
+      <div className="frame">
       <div className="editor" aria-hidden="true">
         <p className="file">{file}.tsx</p>
         <pre className="code">
@@ -42,6 +43,7 @@ export default function Block({ id, file, tag, attr, title, parts, layout }: { i
         <div className="out">
           {parts.map((p, i) => <div key={i} data-part={p.kind ?? "text"}>{p.node}</div>)}
         </div>
+      </div>
       </div>
     </section>
   );

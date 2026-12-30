@@ -15,6 +15,30 @@ const { usc, djsce } = EDUCATION;
 
 const card = (code: string, node: React.ReactNode): Part => ({ code, kind: "box", node });
 
+function School({ s }: { s: { school: string; degree: string; when: string; grade?: string; courses?: string[] } }) {
+  return (
+    <div className="card school">
+      <h3>{s.school}</h3>
+      <p className="role">{s.degree}</p>
+      <p className="when">{s.when}</p>
+      {s.grade && <p className="role"><b>{s.grade}</b></p>}
+      {s.courses && <p className="role">Coursework: {s.courses.join(", ")}</p>}
+    </div>
+  );
+}
+
+const Roles = ({ list }: { list: { title: string; org: string; when: string; points: string[] }[] }) => (
+  <ul className="card under">
+    {list.map((r) => (
+      <li key={r.org}>
+        <h4>{r.title}, {r.org}</h4>
+        <p className="when">{r.when}</p>
+        <p>{r.points.join(" ")}</p>
+      </li>
+    ))}
+  </ul>
+);
+
 function Project({ d, first }: { d: Deep; first?: boolean }) {
   const p = PROJECTS.find((x) => x.name === d.name)!;
   return (
@@ -66,20 +90,13 @@ export default function Page() {
         />
 
         <Block
-          id="education" layout="three" file="education/usc" tag="Education" attr='at="USC"'
-          title={<Title text="USC" />}
+          id="education" layout="edu" file="education" tag="Education" attr='schools="2"'
+          title={<Title text="Education" />}
           parts={[
-            card("<Degree />", <div className="card"><h3>{usc.degree}</h3><p className="role">{usc.school}</p><p className="when">{usc.when}</p><p className="big">Aug 2026 to May 2028</p></div>),
-            card("<Courses />", <div className="card"><h3>Coursework</h3><Bullets items={usc.courses} /></div>),
-            ...usc.roles.map((r) => card('<Role at="USC ITS" />', <Entry {...r} />)),
-          ]}
-        />
-        <Block
-          layout="two" file="education/djsce" tag="Education" attr='at="DJSCE"'
-          title={<Title text="DJ Sanghvi" tail="Sanghvi" />}
-          parts={[
-            card("<Degree />", <div className="card"><h3>B.Tech IT</h3><p className="role">{djsce.degree}</p><p className="when">{djsce.when}</p><p className="big">{djsce.grade}</p></div>),
-            ...djsce.roles.map((r) => card(`<Lead as="${r.title}" />`, <Entry {...r} />)),
+            card('<School name="USC" />', <School s={usc} />),
+            card('<Role at="USC ITS" />', <Roles list={usc.roles} />),
+            card('<School name="DJSCE" />', <School s={djsce} />),
+            card("<Leadership />", <Roles list={djsce.roles} />),
           ]}
         />
 
