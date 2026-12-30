@@ -1,4 +1,4 @@
-// Every project from 25 Jun to 25 Dec 2026. `why` is the Situation and Task; `did` pairs Action with Result.
+// Projects shown on the site. `why` is the Situation and Task; `did` pairs Action with Result.
 export type Pet = "owl" | "beaver" | "pecker" | "jelly";
 export type Project = { name: string; tag: string; status: "Building" | "Shipped" | "Live" | "Live demo"; lead: Pet; stack: string; why: string; did: string[]; ai?: boolean; link?: string; code?: string; award?: string };
 export const PROJECTS: Project[] = [
@@ -185,20 +185,6 @@ export const PROJECTS: Project[] = [
     ]
   },
   {
-    "name": "Earthquake response study",
-    "tag": "Research data",
-    "status": "Building",
-    "lead": "jelly",
-    "stack": "Python, Bluesky, YouTube, GDELT, Streamlit, transformer models",
-    "code": "https://github.com/MallankG/earthquake-sentiment-analysis",
-    "why": "Needed a clean record of how the public reacted to the November 2026 Los Angeles earthquakes.",
-    "did": [
-      "Built a resumable multi-source collector with per-source coverage reports and audit samples.",
-      "Produced 16,359 posts and 34,599 replies after removing duplicates and off-topic items.",
-      "Added relevance, sentiment and emotion models and a dashboard comparing the week with a baseline day."
-    ]
-  },
-  {
     "name": "Upscore",
     "tag": "Hackathon",
     "status": "Shipped",
@@ -210,19 +196,6 @@ export const PROJECTS: Project[] = [
       "Built an agent that turns forwarded card alerts and plain-English spending into a dated payoff plan.",
       "Kept every number computed by code, with the model only reading and writing through tools.",
       "Added streaks, a growing mascot and 19 achievements to make the habit stick."
-    ]
-  },
-  {
-    "name": "Perch",
-    "tag": "macOS",
-    "status": "Building",
-    "lead": "beaver",
-    "stack": "Swift, AppKit, Accessibility API",
-    "why": "macOS scatters windows when monitors are unplugged or wake late.",
-    "did": [
-      "Built a menu bar window manager that saves a layout for each monitor set and restores it on plug and wake.",
-      "Added snapping, keyboard moves between monitors and undo.",
-      "Kept layout logic separate from AppKit so 25 tests run without a Mac."
     ]
   },
   {

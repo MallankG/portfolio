@@ -15,8 +15,8 @@ export const metadata: Metadata = {
   openGraph: { title, description, type: "website" },
 };
 
-// hide the parts before first paint so nothing flashes; if the build never starts, show the page after 4 s
-const BOOT = `if(!matchMedia("(prefers-reduced-motion: reduce)").matches){var h=document.documentElement;h.dataset.live="";setTimeout(function(){if(!window.__built)delete h.dataset.live},4000)}`;
+// set the theme and hide the parts before first paint so nothing flashes; if the build never starts, show the page after 4 s
+const BOOT = `var h=document.documentElement;h.dataset.theme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");if(!matchMedia("(prefers-reduced-motion: reduce)").matches){h.dataset.live="";setTimeout(function(){if(!window.__built)delete h.dataset.live},4000)}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

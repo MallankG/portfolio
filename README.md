@@ -1,6 +1,6 @@
 # Portfolio
 
-A portfolio that four AI agents build as you scroll: each one types a line of code, then that part of the page appears.
+A portfolio that four AI agents build as you scroll. The page locks on each screen, then the agents type its code and text and drag its cards and pictures into place.
 
 ```bash
 npm ci
@@ -19,7 +19,7 @@ A list of projects is easy to skim past. Watching it get written makes each one 
 
 ## What I learned
 
-Building only forwards, and finishing before the middle of the screen, keeps a scroll animation from getting in the reader's way.
+Tying the build to the scroll position made it feel mechanical. Letting the scroll settle first, then playing the build on its own clock, reads much better.
 
 ## Spotify
 

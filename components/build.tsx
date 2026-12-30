@@ -24,11 +24,12 @@ export default function Build() {
   return (
     <>
       <div className="agents" ref={layer} aria-hidden="true">
-        {AGENTS.map((a) => <div key={a.name} data-frame className="frame" style={{ color: a.colour }}><i /><i /><i /><i /><b style={{ background: a.colour }} /></div>)}
+        {AGENTS.map((a) => <div key={a.name} data-slot className="slot" style={{ color: a.colour }} />)}
+        {AGENTS.map((a) => <div key={a.name} data-caret className="caret" style={{ background: a.colour }} />)}
         {AGENTS.map((a) => (
           <div key={a.name} data-agent className="agent" style={{ color: a.colour }}>
             <u />
-            <svg width="22" height="24" viewBox="0 0 22 24"><path d="M2 2l17 9-7.5 1.8L8 20z" fill="currentColor" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" /></svg>
+            <svg width="26" height="28" viewBox="0 0 22 24"><path d="M2 2l17 9-7.5 1.8L8 20z" fill="currentColor" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" /></svg>
             <span style={{ background: a.colour }}>{a.name}<em /></span>
           </div>
         ))}

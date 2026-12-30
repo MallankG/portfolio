@@ -1,50 +1,41 @@
 import { existsSync } from "node:fs";
 import Link from "next/link";
-import { Bar, Bullets, Shot } from "@/components/bits";
+import { Bar, Bullets, Chips, Entry, Shot } from "@/components/bits";
 import Block, { Title, type Part } from "@/components/block";
 import Build from "@/components/build";
 import CopyEmail from "@/components/copy";
 import Listening from "@/components/listening";
 import { DEEP, type Deep } from "@/lib/deep";
-import { ACHIEVEMENTS, EDUCATION, INTERNSHIPS, LEADERSHIP, LINKS, RESEARCH, ROLES, SKILLS } from "@/lib/profile";
+import { ACHIEVEMENTS, EDUCATION, INTERNSHIPS, LINKS, RESEARCH, RESEARCH_ROLES, SKILLS } from "@/lib/profile";
 import { PROJECTS } from "@/lib/projects";
 
 const REST = PROJECTS.filter((p) => !DEEP.some((d) => d.name === p.name));
 const PHOTO = "photo.jpg"; // put your picture at public/photo.jpg
-// short place names, so the code column never cuts a line off
-const SHORT: Record<string, string> = { "University of Southern California": "USC", "DJ Sanghvi College of Engineering": "DJSCE", "USC Civil and Environmental Engineering": "USC CEE" };
-const short = (place: string) => { const name = place.split(",")[0]; return SHORT[name] ?? name; };
+const { usc, djsce } = EDUCATION;
 
-const Entry = ({ title, place, when, points }: { title: string; place: string; when: string; points: string[] }) => (
-  <div className="entry">
-    <h3>{title}</h3>
-    <p className="when">{place}, {when}</p>
-    <Bullets items={points} />
-  </div>
-);
-
-const role = (e: (typeof INTERNSHIPS)[number]): Part => ({ code: `<Role at="${short(e.place)}" />`, kind: "box", node: <Entry {...e} /> });
+const card = (code: string, node: React.ReactNode): Part => ({ code, kind: "box", node });
 
 function Project({ d, first }: { d: Deep; first?: boolean }) {
   const p = PROJECTS.find((x) => x.name === d.name)!;
   return (
     <Block
-      id={first ? "projects" : undefined} layout="split" tag="Project" attr={`name="${d.name}"`}
+      id={first ? "projects" : undefined} layout="split" file={`projects/${d.slug}`} tag="Project" attr={`name="${d.name}"`}
       title={<Title text={d.name} tail={d.tail} />}
       parts={[
         { code: "<Summary />", node: <p className="lead">{d.line}</p> },
         { code: "<Screens />", kind: "media", node: <Shot name={d.shot} /> },
-        { code: "<Why />", kind: "box", node: <p><b>Why.</b> {d.why}</p> },
-        { code: "<How />", kind: "box", node: <p><b>How.</b> {d.how}</p> },
-        { code: "<Stack />", kind: "box", node: <p className="stack"><b>Tech.</b> {d.tech}</p> },
-        { code: "<Links />", node: (
+        { code: "<Why />", node: <p><b>Why.</b> {d.why}</p> },
+        card("<Results />", <dl className="results">{d.results.slice(0, 3).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>),
+        { code: "<How />", node: <p><b>How.</b> {d.how}</p> },
+        card("<Stack />", <Chips items={d.tech.split(", ")} />),
+        card("<Links />", (
           <p className="links">
             <Link className="solid" href={`/projects/${d.slug}`}>Read the full story</Link>
             {p.link && <a href={p.link}>Try it</a>}
             {p.code && <a href={p.code}>Source code</a>}
             {p.award && <span>{p.award}</span>}
           </p>
-        ) },
+        )),
       ]}
     />
   );
@@ -57,7 +48,7 @@ export default function Page() {
       <Bar />
       <main>
         <Block
-          id="about" layout="split" tag="About" attr='name="Mallank Gogri"'
+          id="about" layout="split" file="about" tag="About" attr='name="Mallank Gogri"'
           title={<Title text="Mallank Gogri" tail="Gogri" top />}
           parts={[
             { code: "<Headline />", node: <p className="headline">I build backends and AI agent systems.</p> },
@@ -67,63 +58,91 @@ export default function Page() {
                 {photo ? <img src={`/${PHOTO}`} alt="Mallank Gogri" /> : <figcaption>Your photo goes here</figcaption>}
               </figure>
             ) },
-            { code: "<Story />", node: <p>I am doing my M.S. in Computer Science at the University of Southern California, after a B.Tech in Information Technology from DJ Sanghvi College of Engineering in Mumbai. I have interned on market data pipelines and on health signals from earbuds, and I now like the hard middle of a system: queues, memory, permissions and measurement.</p> },
-            { code: "<Off />", node: <p>Away from the keyboard: hiking, sports and music.</p> },
-            { code: "<Links />", node: <p className="links"><a className="solid" href={LINKS.resume}>Resume</a><a href={LINKS.github}>GitHub</a><a href={LINKS.linkedin}>LinkedIn</a><a href="#contact">Contact</a></p> },
+            { code: "<Story />", node: <p className="lead">I am doing my M.S. in Computer Science at the University of Southern California, after a B.Tech in Information Technology from DJ Sanghvi College of Engineering in Mumbai.</p> },
+            card("<Now />", <dl className="results"><div><dt>Researching</dt><dd>AI transparency at USC&apos;s AI Trust Lab</dd></div><div><dt>Away from the keyboard</dt><dd>Hiking, sports and music</dd></div></dl>),
+            { code: "<Work />", node: <p>I have interned on market data pipelines and on health signals from earbuds. I now like the hard middle of a system: queues, memory, permissions and measurement, mostly in C++ and Python.</p> },
+            card("<Links />", <p className="links"><a className="solid" href={LINKS.resume}>Resume</a><a href={LINKS.github}>GitHub</a><a href={LINKS.linkedin}>LinkedIn</a><a href="#contact">Contact</a></p>),
+          ]}
+        />
+
+        <Block
+          id="education" layout="three" file="education/usc" tag="Education" attr='at="USC"'
+          title={<Title text="USC" />}
+          parts={[
+            card("<Degree />", <div className="card"><h3>{usc.degree}</h3><p className="role">{usc.school}</p><p className="when">{usc.when}</p><p className="big">Aug 2026 to May 2028</p></div>),
+            card("<Courses />", <div className="card"><h3>Coursework</h3><Bullets items={usc.courses} /></div>),
+            ...usc.roles.map((r) => card('<Role at="USC ITS" />', <Entry {...r} />)),
           ]}
         />
         <Block
-          id="education" tag="Education" attr={`count="${EDUCATION.length}"`} title={<Title text="Education" />}
-          parts={EDUCATION.map((e) => ({ code: `<Degree at="${short(e.place)}" />`, kind: "box", node: <Entry {...e} /> }))}
+          layout="two" file="education/djsce" tag="Education" attr='at="DJSCE"'
+          title={<Title text="DJ Sanghvi" tail="Sanghvi" />}
+          parts={[
+            card("<Degree />", <div className="card"><h3>B.Tech IT</h3><p className="role">{djsce.degree}</p><p className="when">{djsce.when}</p><p className="big">{djsce.grade}</p></div>),
+            ...djsce.roles.map((r) => card(`<Lead as="${r.title}" />`, <Entry {...r} />)),
+          ]}
         />
-        <Block id="experience" tag="Experience" attr='type="internships"' title={<Title text="Experience" />} parts={INTERNSHIPS.map(role)} />
-        <Block tag="Experience" attr='type="now"' title={<Title text="Right now" tail="now" />} parts={ROLES.map(role)} />
+
+        <Block
+          id="experience" file="experience" layout="two" tag="Experience" attr='type="internships"'
+          title={<Title text="Experience" />}
+          parts={INTERNSHIPS.map((e) => card(`<Intern at="${e.org}" />`, <Entry {...e} />))}
+        />
+
+        <Block
+          id="skills" layout="five" file="skills" tag="Skills" attr={`groups="${SKILLS.length}"`}
+          title={<Title text="Skills" />}
+          parts={SKILLS.map((g) => card(`<Group name="${g.group.split(" ")[0]}" />`, <div className="card"><h3>{g.group}</h3><ul className="stacked">{g.items.map((x) => <li key={x}>{x}</li>)}</ul></div>))}
+        />
 
         {DEEP.map((d, i) => <Project key={d.slug} d={d} first={i === 0} />)}
         <Block
-          tag="Archive" attr={`count="${REST.length}"`} title={<Title text="More work" tail="work" />}
-          parts={[{ code: "<List />", kind: "box", node: <div className="list">{REST.map((p) => (
-            <details key={p.name} name="more">
-              <summary><b>{p.name}</b><span>{p.why}</span></summary>
-              <Bullets items={p.did} />
-              <p className="stack">{p.stack}</p>
-              {(p.link || p.code) && <p className="links">{p.link && <a href={p.link}>Try it</a>}{p.code && <a href={p.code}>Source code</a>}</p>}
-            </details>
-          ))}</div> }]}
+          layout="four" file="projects/more" tag="Archive" attr={`count="${REST.length}"`}
+          title={<Title text="More work" tail="work" />}
+          parts={REST.map((p, i) => card(`<Item n="${i + 1}" />`, (
+            <div className="card small">
+              <h3>{p.name}</h3>
+              <p>{p.why}</p>
+              <p className="when">{p.did[0]}</p>
+              <p className="links">{p.link && <a href={p.link}>Try it</a>}{p.code && <a href={p.code}>Source code</a>}</p>
+            </div>
+          )))}
         />
 
         <Block
-          id="research" tag="Research" attr={`papers="${RESEARCH.length}"`} title={<Title text="Research" />}
-          parts={RESEARCH.map((r, i) => ({ code: `<Paper n="${i + 1}" />`, kind: "box", node: <div className="entry"><h3>{r.link ? <a href={r.link}>{r.title}</a> : r.title}</h3><p className="when">{r.note}</p></div> }))}
+          id="research" layout="two" file="research" tag="Research" attr='at="USC"'
+          title={<Title text="Research" />}
+          parts={RESEARCH_ROLES.map((r) => card(`<Lab name="${r.title.includes("Trust") ? "AI Trust" : "CEE"}" />`, <Entry {...r} />))}
         />
         <Block
-          id="leadership" tag="Leadership" attr={`teams="${LEADERSHIP.length}"`} title={<Title text="Leadership" />}
-          parts={LEADERSHIP.map((l) => {
-            const [name, org, years] = l.split(". ")[0].split(", ");
-            return { code: `<Lead as="${name}" />`, kind: "box", node: <div className="entry"><h3>{name}</h3><p className="when">{org}, {years}</p><p>{l.split(". ").slice(1).join(". ")}</p></div> };
-          })}
+          layout="two" file="research/papers" tag="Papers" attr={`count="${RESEARCH.length}"`}
+          title={<Title text="Papers" />}
+          parts={RESEARCH.map((r, i) => card(`<Paper n="${i + 1}" />`, <div className="card"><h3 className="paper">{r.link ? <a href={r.link}>{r.title}</a> : r.title}</h3><p>{r.about}</p><p className="when">{r.note}</p></div>))}
         />
+
         <Block
-          id="extras" tag="Extracurricular" attr={`wins="${ACHIEVEMENTS.length}"`} title={<Title text="Beyond class" tail="class" />}
+          id="extras" layout="two" file="extracurricular" tag="Extracurricular" attr={`wins="${ACHIEVEMENTS.length}"`}
+          title={<Title text="Beyond class" tail="class" />}
           parts={[
-            { code: "<Hackathons />", kind: "box", node: <Bullets items={ACHIEVEMENTS.slice(0, 6)} /> },
-            { code: "<More />", node: <details><summary>Certificates and community</summary><Bullets items={ACHIEVEMENTS.slice(6)} /></details> },
-            { code: "<Skills />", node: <details><summary>Skills</summary><Bullets items={Object.entries(SKILLS).map(([k, v]) => `${k}: ${v}`)} /></details> },
+            card("<Hackathons />", <div className="card"><h3>Hackathons</h3><Bullets items={ACHIEVEMENTS.slice(0, 6)} /></div>),
+            card("<Learning />", <div className="card"><h3>Certificates and community</h3><Bullets items={ACHIEVEMENTS.slice(6)} /></div>),
           ]}
         />
         <Block
-          tag="OffHours" attr='likes="3"' title={<Title text="Off hours" tail="hours" />}
+          layout="two" file="off-hours" tag="OffHours" attr='likes="3"'
+          title={<Title text="Off hours" tail="hours" />}
           parts={[
             { code: "<Likes />", node: <p className="headline">Hiking, sports and music.</p> },
-            { code: '<Player source="Spotify" />', kind: "box", node: <Listening /> },
+            card('<Player source="Spotify" />', <Listening />),
           ]}
         />
         <Block
-          id="contact" tag="Contact" attr='open="true"' title={<Title text="Say hello" tail="hello" />}
+          id="contact" file="contact" tag="Contact" attr='open="true"'
+          title={<Title text="Say hello" tail="hello" />}
           parts={[
-            { code: "<Invite />", node: <p className="lead">Building something, or hiring? Write to me.</p> },
-            { code: "<Email />", node: <a className="mail" href={`mailto:${LINKS.email}`}>{LINKS.email}</a> },
-            { code: "<Links />", node: <p className="links"><CopyEmail email={LINKS.email} /><a href={LINKS.linkedin}>LinkedIn</a><a href={LINKS.github}>GitHub</a><a href={LINKS.resume}>Resume</a></p> },
+            { code: "<Invite />", node: <p className="headline">Building something, or hiring? Write to me.</p> },
+            card("<Email />", <a className="mail" href={`mailto:${LINKS.email}`}>{LINKS.email}</a>),
+            card("<Links />", <p className="links"><CopyEmail email={LINKS.email} /><a href={LINKS.linkedin}>LinkedIn</a><a href={LINKS.github}>GitHub</a><a href={LINKS.resume}>Resume</a></p>),
           ]}
         />
       </main>

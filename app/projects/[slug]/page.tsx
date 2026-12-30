@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Bar, Shot } from "@/components/bits";
+import { Bar, Chips, Shot } from "@/components/bits";
 import Block, { Title } from "@/components/block";
 import Build from "@/components/build";
 import { DEEP } from "@/lib/deep";
@@ -30,12 +30,12 @@ export default async function Page({ params }: Props) {
       <Bar />
       <main key={slug}>
         <Block
-          layout="split" tag="Project" attr={`name="${d.name}"`} title={<Title text={d.name} tail={d.tail} top />}
+          layout="split" file={`projects/${d.slug}`} tag="Project" attr={`name="${d.name}"`} title={<Title text={d.name} tail={d.tail} top />}
           parts={[
             { code: "<Summary />", node: <p className="headline">{d.line}</p> },
             { code: "<Screens />", kind: "media", node: <Shot name={d.shot} priority /> },
-            { code: "<Stack />", node: <p className="stack">{p.stack}</p> },
-            { code: "<Links />", node: (
+            { code: "<Stack />", kind: "box", node: <Chips items={p.stack.split(", ")} /> },
+            { code: "<Links />", kind: "box", node: (
               <p className="links">
                 {p.link && <a className="solid" href={p.link}>Try it</a>}
                 {p.code && <a href={p.code}>Source code</a>}
@@ -46,23 +46,23 @@ export default async function Page({ params }: Props) {
           ]}
         />
         <Block
-          tag="Why" attr='problem="true"' title={<Title text="Why I built it" tail="built it" />}
+          file={`${d.slug}/why`} tag="Why" attr='problem="true"' title={<Title text="Why I built it" tail="built it" />}
           parts={[{ code: "<Problem />", node: <p className="headline long">{d.why}</p> }, { code: "<Approach />", node: <p className="lead">{d.how}</p> }]}
         />
         <Block
-          tag="How" attr={`steps="${d.flow.length}"`} title={<Title text="How it works" tail="works" />}
-          parts={d.flow.map(([name, what], i) => ({ code: `<Step n="${i + 1}" />`, kind: "box", node: <div className={i < d.flow.length - 1 ? "step" : "step last"}><h3>{name}</h3><p>{what}</p></div> }))}
+          layout="two" file={`${d.slug}/how`} tag="How" attr={`steps="${d.flow.length}"`} title={<Title text="How it works" tail="works" />}
+          parts={d.flow.map(([name, what], i) => ({ code: `<Step n="${i + 1}" />`, kind: "box", node: <div className="card"><h3>{name}</h3><p>{what}</p></div> }))}
         />
         <Block
-          tag="Decisions" attr={`count="${d.choices.length}"`} title={<Title text="Choices" />}
-          parts={d.choices.map(([what, why], i) => ({ code: `<Choice n="${i + 1}" />`, kind: "box", node: <div className="entry"><h3>{what}</h3><p>{why}</p></div> }))}
+          layout="three" file={`${d.slug}/choices`} tag="Decisions" attr={`count="${d.choices.length}"`} title={<Title text="Choices" />}
+          parts={d.choices.map(([what, why], i) => ({ code: `<Choice n="${i + 1}" />`, kind: "box", node: <div className="card"><h3>{what}</h3><p>{why}</p></div> }))}
         />
         <Block
-          tag="Results" attr='measured="true"' title={<Title text="Results" />}
+          file={`${d.slug}/results`} tag="Results" attr='measured="true"' title={<Title text="Results" />}
           parts={[
-            { code: "<Table />", kind: "box", node: <dl className="results">{d.results.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl> },
+            { code: "<Table />", kind: "box", node: <dl className="results wide">{d.results.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl> },
             { code: "<Notes />", node: <p className="note">{d.note}</p> },
-            { code: "<Next />", node: <p className="links"><Link className="solid" href={`/projects/${next.slug}`}>Next: {next.name}</Link><Link href="/#projects">All projects</Link></p> },
+            { code: "<Next />", kind: "box", node: <p className="links"><Link className="solid" href={`/projects/${next.slug}`}>Next: {next.name}</Link><Link href="/#projects">All projects</Link></p> },
           ]}
         />
       </main>
