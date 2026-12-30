@@ -1,9 +1,10 @@
 # Design
 
-A flat, side-on 2D island in daylight (no 3D). Four builders put up one building per stop; the island slides past.
+Quiet and minimal: a white page, one ink colour, one blue accent, thin line drawings.
 
-- World: `lib/island.ts` (SVG plots, buildings, camera, build timing), `lib/crew.ts` (the four figures).
-- Page: `app/page.tsx` holds one `[data-stop]` section per building, in the same order as `buildings()`.
-- Colour: sky, grass, sand with coral, violet, sun and teal buildings; panels are white with navy text.
-- Type: Fredoka for headings, Figtree for reading.
-- Motion: every part is carried and fixed by a pet, driven by scroll. Off with "Skip the animation" or reduced motion.
+- Page: `app/page.tsx`. A left margin column holds each section's heading and drawing; content sits to the right.
+- Builders: `components/art.tsx` draws the four pets as single-weight line art, each making one thing.
+- Motion: each drawing draws itself once when it comes into view (`components/draw.tsx`). Nothing else moves. Off with reduced motion.
+- Type: Schibsted Grotesk throughout.
+- Projects: three with real screenshots, three as rows, the rest behind "more projects". Detail opens on request.
+- No cards, gradients, shadows, scroll-jacking or 3D.

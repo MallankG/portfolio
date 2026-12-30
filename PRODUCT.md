@@ -15,15 +15,14 @@ Recruiters, engineers and collaborators checking what Mallank has built (inferre
 A personal portfolio. Success is a visitor finding a project, reading what it does and reaching out (inferred).
 
 ## Positioning
-Four original pet builders (owl, beaver, woodpecker, jellyfish) assemble the page live as the visitor scrolls.
+A minimal portfolio where four original pet builders (owl, beaver, woodpecker, jellyfish) appear as small line drawings.
 
 ## Brand Commitments
-- Keep the four persistent builders and the build-as-you-scroll behaviour.
-- Chosen by Mallank from mockups: the "tiny island" look, pets as the whole show, a few big showcases, and a site people remember.
-- Rejected: copying the reference site's layout, a pixel-art world, and 3D. Keep it flat 2D.
+- Minimal, at about the level of https://priyansh-shah.vercel.app/, without copying its layout or ground line.
+- Rejected by Mallank: copying that site, a pixel-art world, 3D, the flat island (too flashy) and bare text pages (too minimal).
 
 ## Evidence on Hand
 Facts in `lib/profile.ts` and `lib/projects.ts`; screenshots in `assets/shots/` from the project repos. Do not invent claims beyond these.
 
 ## Accessibility & Inclusion
-Reduced motion shows the finished page; a button skips the build.
+Reduced motion shows the drawings finished.
