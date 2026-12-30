@@ -15,9 +15,13 @@ export const metadata: Metadata = {
   openGraph: { title, description, type: "website" },
 };
 
+// hide the parts before first paint so nothing flashes; if the build never starts, show the page after 4 s
+const BOOT = `if(!matchMedia("(prefers-reduced-motion: reduce)").matches){var h=document.documentElement;h.dataset.live="";setTimeout(function(){if(!window.__built)delete h.dataset.live},4000)}`;
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${font.variable} ${mono.variable}`}>
+    <html lang="en" className={`${font.variable} ${mono.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: BOOT }} /></head>
       <body>{children}</body>
     </html>
   );

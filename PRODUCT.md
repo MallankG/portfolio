@@ -18,6 +18,7 @@ A personal portfolio. Success is a visitor finding a project, reading what it do
 A design-studio style portfolio that AI agents build live as the visitor scrolls.
 
 ## Brand Commitments
+- Sections follow resume order and each fills a screen. The deepest projects have their own page.
 - The agents building the page live is the core idea. Keep it.
 - Chosen by Mallank from stills: black gallery, named cursors, code then page.
 - Always ask his preference and show still looks before building a new look.

@@ -1,75 +1,19 @@
-import Image from "next/image";
+import { existsSync } from "node:fs";
+import Link from "next/link";
+import { Bar, Bullets, Shot } from "@/components/bits";
+import Block, { Title, type Part } from "@/components/block";
 import Build from "@/components/build";
 import CopyEmail from "@/components/copy";
 import Listening from "@/components/listening";
+import { DEEP, type Deep } from "@/lib/deep";
 import { ACHIEVEMENTS, EDUCATION, INTERNSHIPS, LEADERSHIP, LINKS, RESEARCH, ROLES, SKILLS } from "@/lib/profile";
-import { PROJECTS, type Project } from "@/lib/projects";
-import { SHOTS } from "@/lib/shots";
+import { PROJECTS } from "@/lib/projects";
 
-const pick = (name: string) => PROJECTS.find((p) => p.name === name)!;
-// name, the half of the title set in outline, screenshot
-const FEATURED: [string, string, keyof typeof SHOTS | undefined][] = [
-  ["ScrollXiv", "Xiv", "ScrollXiv"],
-  ["LatencyEngine", "Engine", undefined],
-  ["Relay", "", "Relay"],
-  ["Trojan Connect", "Connect", undefined],
-  ["AgentWidget", "Widget", "AgentWidget"],
-  ["TraceLayer", "Layer", undefined],
-];
-const REST = PROJECTS.filter((p) => !FEATURED.some(([n]) => n === p.name));
-
-type Part = { code: string; node: React.ReactNode; kind?: "box" };
-
-/** One line of code per part; the strings in it are tinted. */
-const Line = ({ code, indent }: { code: string; indent?: boolean }) => (
-  <span className={indent ? "line in" : "line"}>
-    <span data-line={indent !== undefined || undefined}>{code.split(/("[^"]*")/).map((s, i) => (s.startsWith('"') ? <em key={i}>{s}</em> : s))}</span>
-  </span>
-);
-
-/** A section and the code that builds it. The first part is the title, written by the opening tag. */
-const Block = ({ id, tag, attr, title, parts }: { id?: string; tag: string; attr: string; title: React.ReactNode; parts: Part[] }) => (
-  <section id={id} className="block" data-build>
-    <div className="title" data-part="text">{title}</div>
-    <div className="cols">
-      <pre className="code" aria-hidden="true">
-        <span className="line"><span data-line>&lt;{tag} <em>{attr}</em>&gt;</span></span>
-        {parts.map((p, i) => <span key={i} className="line in"><span data-line>{p.code.split(/("[^"]*")/).map((s, k) => (s.startsWith('"') ? <em key={k}>{s}</em> : s))}</span></span>)}
-        <Line code={`</${tag}>`} />
-      </pre>
-      <div className="out">
-        {parts.map((p, i) => <div key={i} data-part={p.kind ?? "text"}>{p.node}</div>)}
-      </div>
-    </div>
-  </section>
-);
-
-const Outline = ({ name, tail }: { name: string; tail: string }) => (
-  <h2>{tail ? <>{name.slice(0, -tail.length)}<i>{tail}</i></> : name}</h2>
-);
-
-const Bullets = ({ items }: { items: string[] }) => <ul className="did">{items.map((x) => <li key={x}>{x}</li>)}</ul>;
-
-const projectParts = (p: Project, shot?: keyof typeof SHOTS): Part[] => {
-  const summary = { code: "<Summary />", node: <p className="lead">{p.why}</p> };
-  const links = {
-    code: p.link || p.code ? "<Links />" : "<Status />",
-    node: (
-      <p className="links">
-        {p.link && <a className="solid" href={p.link}>Try it</a>}
-        {p.code && <a href={p.code}>Source code</a>}
-        <span>{[p.award ?? p.status, p.ai && "built with AI agents"].filter(Boolean).join(", ")}</span>
-      </p>
-    ),
-  };
-  if (!shot) return [summary, { code: "<Results />", node: <><Bullets items={p.did} /><p className="stack">{p.stack}</p></>, kind: "box" }, links];
-  return [
-    summary,
-    { code: `<Screens src="${shot.toLowerCase()}.webp" />`, node: <Image className="shot" src={SHOTS[shot].img} alt={SHOTS[shot].alt} sizes="(max-width: 900px) 100vw, 860px" />, kind: "box" },
-    links,
-    { code: "<Details />", node: <details><summary>What I did</summary><Bullets items={p.did} /><p className="stack">{p.stack}</p></details> },
-  ];
-};
+const REST = PROJECTS.filter((p) => !DEEP.some((d) => d.name === p.name));
+const PHOTO = "photo.jpg"; // put your picture at public/photo.jpg
+// short place names, so the code column never cuts a line off
+const SHORT: Record<string, string> = { "University of Southern California": "USC", "DJ Sanghvi College of Engineering": "DJSCE", "USC Civil and Environmental Engineering": "USC CEE" };
+const short = (place: string) => { const name = place.split(",")[0]; return SHORT[name] ?? name; };
 
 const Entry = ({ title, place, when, points }: { title: string; place: string; when: string; points: string[] }) => (
   <div className="entry">
@@ -79,78 +23,103 @@ const Entry = ({ title, place, when, points }: { title: string; place: string; w
   </div>
 );
 
+const role = (e: (typeof INTERNSHIPS)[number]): Part => ({ code: `<Role at="${short(e.place)}" />`, kind: "box", node: <Entry {...e} /> });
+
+function Project({ d, first }: { d: Deep; first?: boolean }) {
+  const p = PROJECTS.find((x) => x.name === d.name)!;
+  return (
+    <Block
+      id={first ? "projects" : undefined} layout="split" tag="Project" attr={`name="${d.name}"`}
+      title={<Title text={d.name} tail={d.tail} />}
+      parts={[
+        { code: "<Summary />", node: <p className="lead">{d.line}</p> },
+        { code: "<Screens />", kind: "media", node: <Shot name={d.shot} /> },
+        { code: "<Why />", kind: "box", node: <p><b>Why.</b> {d.why}</p> },
+        { code: "<How />", kind: "box", node: <p><b>How.</b> {d.how}</p> },
+        { code: "<Stack />", kind: "box", node: <p className="stack"><b>Tech.</b> {d.tech}</p> },
+        { code: "<Links />", node: (
+          <p className="links">
+            <Link className="solid" href={`/projects/${d.slug}`}>Read the full story</Link>
+            {p.link && <a href={p.link}>Try it</a>}
+            {p.code && <a href={p.code}>Source code</a>}
+            {p.award && <span>{p.award}</span>}
+          </p>
+        ) },
+      ]}
+    />
+  );
+}
+
 export default function Page() {
+  const photo = existsSync(`public/${PHOTO}`);
   return (
     <>
-      <header className="bar">
-        <a href="#top">Mallank Gogri</a>
-        <nav aria-label="Jump to">
-          <a href="#work">Work</a>
-          <a href="#experience">Experience</a>
-          <a href="#off-hours">Off hours</a>
-          <a href="#contact">Contact</a>
-        </nav>
-      </header>
-
-      <main id="top">
+      <Bar />
+      <main>
         <Block
-          tag="Hero" attr='name="Mallank Gogri"'
-          title={<h1>Mallank <i>Gogri</i></h1>}
+          id="about" layout="split" tag="About" attr='name="Mallank Gogri"'
+          title={<Title text="Mallank Gogri" tail="Gogri" top />}
           parts={[
             { code: "<Headline />", node: <p className="headline">I build backends and AI agent systems.</p> },
-            { code: "<About />", node: <p className="lead">M.S. Computer Science student at the University of Southern California. The agents on this page write it as you scroll.</p> },
-            { code: "<Links />", node: <p className="links"><a className="solid" href="#work">See the work</a><a href={LINKS.resume}>Resume</a><a href={LINKS.github}>GitHub</a><a href={LINKS.linkedin}>LinkedIn</a></p> },
-          ]}
-        />
-
-        <div id="work">
-          {FEATURED.map(([name, tail, shot]) => (
-            <Block key={name} tag="Project" attr={`name="${name}"`} title={<Outline name={name} tail={tail} />} parts={projectParts(pick(name), shot)} />
-          ))}
-          <Block
-            tag="Archive" attr={`count="${REST.length}"`} title={<h2>More <i>work</i></h2>}
-            parts={[
-              { code: "<List />", kind: "box", node: <div className="list">{REST.map((p) => (
-                <details key={p.name}>
-                  <summary><b>{p.name}</b><span>{p.why}</span></summary>
-                  <Bullets items={p.did} />
-                  <p className="stack">{p.stack}</p>
-                  {(p.link || p.code) && <p className="links">{p.link && <a href={p.link}>Try it</a>}{p.code && <a href={p.code}>Source code</a>}</p>}
-                </details>
-              ))}</div> },
-            ]}
-          />
-        </div>
-
-        <Block
-          id="experience" tag="Experience" attr='type="internships"' title={<h2>Where I <i>worked</i></h2>}
-          parts={INTERNSHIPS.map((e) => ({ code: `<Role at="${e.place.split(",")[0]}" />`, kind: "box" as const, node: <Entry {...e} /> }))}
-        />
-        <Block
-          tag="Now" attr='since="2026"' title={<h2>What I do <i>now</i></h2>}
-          parts={[
-            ...ROLES.map((e) => ({ code: `<Role at="${e.place}" />`, kind: "box" as const, node: <Entry {...e} /> })),
-            { code: "<School />", kind: "box" as const, node: <>{EDUCATION.map((e) => <Entry key={e.title} {...e} />)}</> },
+            { code: `<Photo src="${PHOTO}" />`, kind: "media", node: (
+              <figure className="media photo">
+                {/* eslint-disable-next-line @next/next/no-img-element -- optional file, not there until added */}
+                {photo ? <img src={`/${PHOTO}`} alt="Mallank Gogri" /> : <figcaption>Your photo goes here</figcaption>}
+              </figure>
+            ) },
+            { code: "<Story />", node: <p>I am doing my M.S. in Computer Science at the University of Southern California, after a B.Tech in Information Technology from DJ Sanghvi College of Engineering in Mumbai. I have interned on market data pipelines and on health signals from earbuds, and I now like the hard middle of a system: queues, memory, permissions and measurement.</p> },
+            { code: "<Off />", node: <p>Away from the keyboard: hiking, sports and music.</p> },
+            { code: "<Links />", node: <p className="links"><a className="solid" href={LINKS.resume}>Resume</a><a href={LINKS.github}>GitHub</a><a href={LINKS.linkedin}>LinkedIn</a><a href="#contact">Contact</a></p> },
           ]}
         />
         <Block
-          tag="Research" attr={`papers="${RESEARCH.length}"`} title={<h2>Research and <i>teams</i></h2>}
+          id="education" tag="Education" attr={`count="${EDUCATION.length}"`} title={<Title text="Education" />}
+          parts={EDUCATION.map((e) => ({ code: `<Degree at="${short(e.place)}" />`, kind: "box", node: <Entry {...e} /> }))}
+        />
+        <Block id="experience" tag="Experience" attr='type="internships"' title={<Title text="Experience" />} parts={INTERNSHIPS.map(role)} />
+        <Block tag="Experience" attr='type="now"' title={<Title text="Right now" tail="now" />} parts={ROLES.map(role)} />
+
+        {DEEP.map((d, i) => <Project key={d.slug} d={d} first={i === 0} />)}
+        <Block
+          tag="Archive" attr={`count="${REST.length}"`} title={<Title text="More work" tail="work" />}
+          parts={[{ code: "<List />", kind: "box", node: <div className="list">{REST.map((p) => (
+            <details key={p.name} name="more">
+              <summary><b>{p.name}</b><span>{p.why}</span></summary>
+              <Bullets items={p.did} />
+              <p className="stack">{p.stack}</p>
+              {(p.link || p.code) && <p className="links">{p.link && <a href={p.link}>Try it</a>}{p.code && <a href={p.code}>Source code</a>}</p>}
+            </details>
+          ))}</div> }]}
+        />
+
+        <Block
+          id="research" tag="Research" attr={`papers="${RESEARCH.length}"`} title={<Title text="Research" />}
+          parts={RESEARCH.map((r, i) => ({ code: `<Paper n="${i + 1}" />`, kind: "box", node: <div className="entry"><h3>{r.link ? <a href={r.link}>{r.title}</a> : r.title}</h3><p className="when">{r.note}</p></div> }))}
+        />
+        <Block
+          id="leadership" tag="Leadership" attr={`teams="${LEADERSHIP.length}"`} title={<Title text="Leadership" />}
+          parts={LEADERSHIP.map((l) => {
+            const [name, org, years] = l.split(". ")[0].split(", ");
+            return { code: `<Lead as="${name}" />`, kind: "box", node: <div className="entry"><h3>{name}</h3><p className="when">{org}, {years}</p><p>{l.split(". ").slice(1).join(". ")}</p></div> };
+          })}
+        />
+        <Block
+          id="extras" tag="Extracurricular" attr={`wins="${ACHIEVEMENTS.length}"`} title={<Title text="Beyond class" tail="class" />}
           parts={[
-            { code: "<Papers />", kind: "box", node: <ul className="plain">{RESEARCH.map((r) => <li key={r.title}>{r.link ? <a href={r.link}>{r.title}</a> : r.title}<span>{r.note}</span></li>)}</ul> },
-            { code: "<Leadership />", kind: "box", node: <ul className="plain">{LEADERSHIP.map((a) => <li key={a}>{a}</li>)}</ul> },
-            { code: "<Wins />", node: <details><summary>Hackathons and certificates</summary><Bullets items={ACHIEVEMENTS} /></details> },
+            { code: "<Hackathons />", kind: "box", node: <Bullets items={ACHIEVEMENTS.slice(0, 6)} /> },
+            { code: "<More />", node: <details><summary>Certificates and community</summary><Bullets items={ACHIEVEMENTS.slice(6)} /></details> },
             { code: "<Skills />", node: <details><summary>Skills</summary><Bullets items={Object.entries(SKILLS).map(([k, v]) => `${k}: ${v}`)} /></details> },
           ]}
         />
         <Block
-          id="off-hours" tag="OffHours" attr='likes="3"' title={<h2>Off <i>hours</i></h2>}
+          tag="OffHours" attr='likes="3"' title={<Title text="Off hours" tail="hours" />}
           parts={[
             { code: "<Likes />", node: <p className="headline">Hiking, sports and music.</p> },
             { code: '<Player source="Spotify" />', kind: "box", node: <Listening /> },
           ]}
         />
         <Block
-          id="contact" tag="Contact" attr='open="true"' title={<h2>Say <i>hello</i></h2>}
+          id="contact" tag="Contact" attr='open="true"' title={<Title text="Say hello" tail="hello" />}
           parts={[
             { code: "<Invite />", node: <p className="lead">Building something, or hiring? Write to me.</p> },
             { code: "<Email />", node: <a className="mail" href={`mailto:${LINKS.email}`}>{LINKS.email}</a> },

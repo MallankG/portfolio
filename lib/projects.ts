@@ -5,15 +5,17 @@ export const PROJECTS: Project[] = [
   {
     "name": "LatencyEngine",
     "tag": "Systems",
-    "status": "Building",
+    "status": "Live demo",
     "lead": "beaver",
     "ai": true,
     "stack": "C++20, CMake, GoogleTest, libFuzzer, AF_XDP, Docker",
+    "link": "https://latencyengine.vercel.app",
+    "code": "https://github.com/MallankG/LatencyEngine",
     "why": "Set out to learn low-latency trading systems by building an exchange and a trader from scratch.",
     "did": [
-      "Built a matching engine with array-indexed price levels and lock-free queues, running at 41 ns per command against 275 ns for a std::map version (100,000 orders, 100 stocks, shared 4-vCPU cloud VM).",
+      "Built a matching engine with array-indexed price levels and lock-free queues, running at 42 ns per command against 256 ns for a std::map version (100,000 orders, 100 stocks, shared 4-vCPU cloud VM).",
       "Rebuilt order books from Nasdaq ITCH data at 8.0M messages/s against 1.1M/s for the standard library version, and replayed a full real trading day (268.7M messages, 8,906 stocks) in 30 to 35 s with no errors.",
-      "Added packet-loss recovery, fuzzing and 22 decision records, reaching 23.3 µs p99 tick-to-trade in the demo over kernel sockets."
+      "Added packet-loss recovery, fuzzing and 31 decision records, reaching 38 µs p99 tick-to-trade in the demo over kernel sockets."
     ]
   },
   {
@@ -23,11 +25,28 @@ export const PROJECTS: Project[] = [
     "lead": "owl",
     "ai": true,
     "stack": "Python, MLX-LM, FastAPI-style OpenAI API, Prometheus",
+    "code": "https://github.com/MallankG/memory-aware",
     "why": "A long local LLM job blocks short questions, can run out of memory mid-reply, and never says why you are waiting.",
     "did": [
       "Designed a model server that reserves each request's full memory before it starts, with fair interactive, normal and background classes and a visible reason for every wait.",
       "Found MLX-LM's batch cache exceeding the calculated reservation in 425 of 720 random steps (up to 1.67x) and replaced it with a whole-block cache.",
-      "Shipped all 25 planned work packages with about 1,190 test functions. Tested with simulated and tiny models on Linux; real-hardware speed is not yet measured."
+      "Shipped all 25 planned work packages with about 1,190 test functions. Tested with simulated and tiny models on Linux; one speed test on a MacBook Air M4 passed on its second, easier workload."
+    ]
+  },
+  {
+    "name": "QuantBench",
+    "tag": "Systems",
+    "status": "Live demo",
+    "lead": "beaver",
+    "ai": true,
+    "stack": "C++20, AVX2, Python, PyTorch, React, TypeScript",
+    "link": "https://quantbench-one.vercel.app",
+    "code": "https://github.com/MallankG/quantbench",
+    "why": "It is easy to write a backtester or an options pricer, and hard to know that it is right.",
+    "did": [
+      "Built a compressed tick database, query engine, backtester and options pricer in C++ on top of LatencyEngine.",
+      "Checked each part against published numbers or known tools, and listed the misses next to the passes.",
+      "Lost no logged message across 1,000 kills of the recorder, and stored an 80-byte market event in 6.45 bytes."
     ]
   },
   {
@@ -37,6 +56,7 @@ export const PROJECTS: Project[] = [
     "lead": "jelly",
     "ai": true,
     "stack": "Rust, Tauri, TypeScript, browser extension",
+    "code": "https://github.com/MallankG/AgentWidget",
     "why": "With several coding agents running, the one stuck waiting for a yes is always in the window you are not looking at.",
     "did": [
       "Built desktop pets that show each agent's state and let you approve Claude Code and Codex CLI requests from a bubble, plus a Chrome and Edge extension for three chat sites.",
@@ -81,6 +101,8 @@ export const PROJECTS: Project[] = [
     "tag": "Agents in healthcare",
     "status": "Live demo",
     "lead": "owl",
+    "ai": true,
+    "code": "https://github.com/MallankG/healthcare-agent-fleet",
     "stack": "FastAPI, Google ADK, Gemini, FHIR R4, Firestore, Next.js, Terraform",
     "link": "https://relay-care-demo.vercel.app",
     "why": "Hospitals lose patients in gaps between systems, but an agent must never exceed its authority. Synthetic data only.",
@@ -96,6 +118,7 @@ export const PROJECTS: Project[] = [
     "status": "Building",
     "lead": "pecker",
     "stack": "Next.js, FastAPI, LangGraph, Groq, Postgres, Redis, MapLibre",
+    "code": "https://github.com/MallankG/wayfare",
     "why": "Planning a group trip means juggling budgets and opinions across chats, on free hosting with 512 MB of memory.",
     "did": [
       "Built specialist agents that plan budget-checked itineraries over web, Telegram, Discord and iMessage, with code computing all times and costs.",
