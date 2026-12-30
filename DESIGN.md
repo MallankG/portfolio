@@ -1,8 +1,9 @@
 # Design
 
-Playful and colour-blocked: one solid colour per section (blue, sky, coral, mint, plum, sun) joined by scalloped waves.
+Black gallery: near-black ground, off-white type, very large wide headings with half set in outline, big screenshots, hairline rules.
 
-- Page: `app/page.tsx`. Client behaviour: `components/play.tsx` (pets you can poke, copy email, reveal on scroll) and `components/listening.tsx` (Spotify).
-- Builders: the four colour pets in `lib/crew.ts`. Poke one and it hops and points you to a section.
-- Motion: headline words drop in, projects rise, rows slide, cards swing, the record spins while music plays. All off with reduced motion; nothing hijacks scrolling.
-- Type: Gabarito for headings, Schibsted Grotesk for reading.
+- Core idea: four named agent cursors (Claude, GPT, Antigravity, Cursor) write each section's code as you scroll; the page renders from it. `lib/build.ts`, `components/build.tsx`.
+- Page: `app/page.tsx`. Each section is a `Block`: one code line per part.
+- Colour appears only in the agents and one warm accent for code strings and marks.
+- Type: Archivo (widened for headings), JetBrains Mono for code.
+- Built stays built. Free agents drift in the margins. "Skip the build" and reduced motion show the finished page.
