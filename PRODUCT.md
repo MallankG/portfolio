@@ -15,11 +15,13 @@ Recruiters, engineers and collaborators checking what Mallank has built (inferre
 A personal portfolio. Success is a visitor finding a project, reading what it does and reaching out (inferred).
 
 ## Positioning
-A minimal portfolio where four original pet builders (owl, beaver, woodpecker, jellyfish) appear as small line drawings.
+A fun, playful portfolio with four original pet builders.
 
 ## Brand Commitments
-- Minimal, at about the level of https://priyansh-shah.vercel.app/, without copying its layout or ground line.
-- Rejected by Mallank: copying that site, a pixel-art world, 3D, the flat island (too flashy) and bare text pages (too minimal).
+- Colour, background texture, animation and good usability; fun over sparse.
+- Theta Sound is listed.
+- Show live Spotify listening.
+- Rejected by Mallank: copying the reference site, pixel art, 3D, the flat island (too flashy), bare and quiet minimal pages.
 
 ## Evidence on Hand
 Facts in `lib/profile.ts` and `lib/projects.ts`; screenshots in `assets/shots/` from the project repos. Do not invent claims beyond these.

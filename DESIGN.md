@@ -1,10 +1,8 @@
 # Design
 
-Quiet and minimal: a white page, one ink colour, one blue accent, thin line drawings.
+Playful and colour-blocked: one solid colour per section (blue, sky, coral, mint, plum, sun) joined by scalloped waves.
 
-- Page: `app/page.tsx`. A left margin column holds each section's heading and drawing; content sits to the right.
-- Builders: `components/art.tsx` draws the four pets as single-weight line art, each making one thing.
-- Motion: each drawing draws itself once when it comes into view (`components/draw.tsx`). Nothing else moves. Off with reduced motion.
-- Type: Schibsted Grotesk throughout.
-- Projects: three with real screenshots, three as rows, the rest behind "more projects". Detail opens on request.
-- No cards, gradients, shadows, scroll-jacking or 3D.
+- Page: `app/page.tsx`. Client behaviour: `components/play.tsx` (pets you can poke, copy email, reveal on scroll) and `components/listening.tsx` (Spotify).
+- Builders: the four colour pets in `lib/crew.ts`. Poke one and it hops and points you to a section.
+- Motion: headline words drop in, projects rise, rows slide, cards swing, the record spins while music plays. All off with reduced motion; nothing hijacks scrolling.
+- Type: Gabarito for headings, Schibsted Grotesk for reading.

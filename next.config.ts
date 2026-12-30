@@ -1,14 +1,13 @@
 import type { NextConfig } from "next";
 
+// GitHub Pages gets a static export. Vercel runs Next, which adds the server route for Spotify
+// (files named *.vercel.ts only exist there).
+const vercel = !!process.env.VERCEL;
+
 const nextConfig: NextConfig = {
-  // Required for static site generation (SSG) on GitHub Pages
-  output: "export",
-
-  // Next.js default image optimization is not supported on static hosts
-  images: {
-    unoptimized: true,
-  },
-
+  output: vercel ? undefined : "export",
+  pageExtensions: [...(vercel ? ["vercel.ts"] : []), "tsx", "ts"],
+  images: { unoptimized: true },
   // If you are deploying to https://<username>.github.io/<repository-name>,
   // uncomment the line below and replace 'portfolio' with your repository name.
   // basePath: "/portfolio",
