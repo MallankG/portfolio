@@ -9,7 +9,7 @@ npm run dev
 
 - Facts: `lib/profile.ts` and `lib/projects.ts`
 - Page: `app/page.tsx`, one full-screen `Block` per section, one code line per part
-- Project pages: `lib/deep.ts`, served at `/projects/<slug>`
+- Projects carousel: `components/carousel.tsx`; detailed pages from `lib/deep.ts` at `/projects/<slug>`
 - Your photo: add `public/photo.jpg` (portrait, about 4:5) and rebuild
 - The agents: `lib/build.ts` and `components/build.tsx`
 

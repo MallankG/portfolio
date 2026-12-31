@@ -25,7 +25,7 @@ export function Title({ text, tail = "", top }: { text: string; tail?: string; t
 
 const CREW = ["Claude", "GPT", "Antigravity", "Cursor"];
 
-export default function Block({ id, file, tag, attr, title, parts, layout }: { id?: string; file: string; tag: string; attr: string; title: React.ReactNode; parts: Part[]; layout?: "split" | "two" | "three" | "four" | "five" | "edu" }) {
+export default function Block({ id, file, tag, attr, title, parts, layout }: { id?: string; file: string; tag: string; attr: string; title: React.ReactNode; parts: Part[]; layout?: "split" | "two" | "three" | "five" | "edu" | "research" | "hours" }) {
   return (
     <section id={id} className={layout ? `block ${layout}` : "block"} data-build>
       <div className="frame">

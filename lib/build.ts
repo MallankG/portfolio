@@ -60,6 +60,7 @@ function type(task: Task, f: number): Point {
 function show(task: Task) {
   const { part, line } = task;
   part.style.cssText = "visibility: visible";
+  part.dataset.built = ""; // lets the part play its own flourish
   part.querySelectorAll<HTMLElement>("[data-ch]").forEach((l) => l.removeAttribute("data-off"));
   runs(part).forEach((el) => { if (el !== part) { el.style.clipPath = ""; el.style.visibility = ""; } });
   if (line) line.style.clipPath = "none";

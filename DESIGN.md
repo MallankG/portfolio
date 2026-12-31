@@ -9,3 +9,5 @@ Black gallery: near-black ground, off-white type, very large wide headings with 
 - Built stays built. "Skip the build" and reduced motion show the finished page.
 - A fixed nav bar; normal smooth scrolling, each screen pinned for a short stretch (CSS sticky, no snapping). `lib/fit.ts` shrinks a screen to fit; on phones long screens scroll first, then pin.
 - Order: About, Education (one screen: USC and DJ Sanghvi side by side, with the roles held at each), Experience, Skills, Projects, Research, Extracurricular, Off hours, Contact.
+- Skills carry logos (`components/logo.tsx`); off hours has a drawn trail and a bowled ball (`components/offhours.tsx`). Research roles and papers share one screen.
+- Projects is one screen: a carousel of every project (`components/carousel.tsx`). A card opens that project's screen in a dialog; deep projects link on to `/projects/<slug>`.
