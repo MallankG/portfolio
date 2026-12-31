@@ -10,6 +10,6 @@ Black gallery: near-black ground, off-white type, very large wide headings with 
 - A fixed nav bar; normal smooth scrolling, each screen pinned for a short stretch (CSS sticky, no snapping). `lib/fit.ts` shrinks a screen to fit; on phones long screens scroll first, then pin.
 - Order: About, Education (one screen: USC and DJ Sanghvi side by side, with the roles held at each), Experience, Skills, Projects, Research, Extracurricular, Off hours, Contact.
 - Skills carry logos (`components/logo.tsx`); off hours has a drawn trail and a bowled ball (`components/offhours.tsx`). Research roles and papers share one screen.
-- Projects is one screen: a carousel of every project (`components/carousel.tsx`). A card opens that project's screen in a dialog; deep projects link on to `/projects/<slug>`.
+- Projects is one screen: a carousel of every project (`components/carousel.tsx`). It turns by itself (with a Pause button, and stops while hovered, focused or open). A card opens that project's screen in a dialog; deep projects link on to `/projects/<slug>`.
 - Each agent has an identity (`lib/agents.ts`): pointer shape, mark, job title, way of travelling and waiting, and things it says. Claude writes in arcs, GPT moves on the grid, Antigravity floats, Cursor dashes.
 - Projects without a screenshot show a drawing of how they work (`components/sketch.tsx`).

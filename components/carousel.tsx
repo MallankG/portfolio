@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Chips, Shot } from "@/components/bits";
 import { Title } from "@/components/block";
 import Sketch, { SKETCHES } from "@/components/sketch";
@@ -50,6 +50,23 @@ export default function Carousel() {
   const [open, setOpen] = useState<Project | null>(null);
   const show = (p: Project) => { setOpen(p); box.current!.showModal(); box.current!.scrollTop = 0; };
   const move = (way: number) => rail.current!.scrollBy({ left: way * (rail.current!.clientWidth + 18), behavior: "smooth" });
+
+  // turns by itself, one card at a time, unless the visitor is using it or asked for less motion
+  const [paused, setPaused] = useState(false);
+  const [turns, setTurns] = useState(0); // a manual move restarts the wait
+  useEffect(() => {
+    if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => {
+      const el = rail.current!, r = el.getBoundingClientRect();
+      const inView = r.top < window.innerHeight * 0.6 && r.bottom > window.innerHeight * 0.4;
+      if (!inView || document.hidden || box.current!.open || getComputedStyle(el).visibility === "hidden") return;
+      if (el.matches(":focus-within") || el.matches(":hover")) return;
+      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 4) el.scrollTo({ left: 0, behavior: "smooth" });
+      else el.scrollBy({ left: el.firstElementChild!.getBoundingClientRect().width + 18, behavior: "smooth" });
+    }, 3500);
+    return () => clearInterval(timer);
+  }, [paused, turns]);
+  const step = (way: number) => { move(way); setTurns((n) => n + 1); };
   return (
     <div className="carousel">
       <ul ref={rail}>
@@ -70,8 +87,9 @@ export default function Carousel() {
         })}
       </ul>
       <p className="arrows">
-        <button type="button" className="ghost" onClick={() => move(-1)}>Previous</button>
-        <button type="button" className="ghost" onClick={() => move(1)}>Next</button>
+        <button type="button" className="ghost" onClick={() => step(-1)}>Previous</button>
+        <button type="button" className="ghost" onClick={() => step(1)}>Next</button>
+        <button type="button" className="ghost" onClick={() => setPaused(!paused)}>{paused ? "Play" : "Pause"}</button>
         <span>Open a card to see the project.</span>
       </p>
       <dialog ref={box} onClose={() => setOpen(null)} onClick={(e) => { if (e.target === box.current) box.current.close(); }} aria-label={open?.name}>
