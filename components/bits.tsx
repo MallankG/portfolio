@@ -12,7 +12,7 @@ export const Entry = ({ title, org, when, points, stack }: { title: string; org:
     <h3>{org}</h3>
     <p className="role">{title}</p>
     <p className="when">{when}</p>
-    <Bullets items={points} />
+    {points.length > 0 && <Bullets items={points} />}
     {stack && <Chips items={stack} />}
   </div>
 );

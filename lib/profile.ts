@@ -4,6 +4,9 @@ export const LINKS = {
   github: "https://github.com/MallankG",
   linkedin: "https://linkedin.com/in/mallankgogri",
   resume: "https://drive.google.com/file/d/12o4LB4kmitKOuLRYIqNSWX35xZf_Hn4T/view",
+  leetcode: "https://leetcode.com/u/MallankG/",
+  codechef: "https://www.codechef.com/users/mallankg",
+  codeforces: "https://codeforces.com/profile/mallankg",
 };
 
 export const EDUCATION = {
@@ -23,7 +26,8 @@ export const EDUCATION = {
   },
 };
 
-export const INTERNSHIPS = [
+export const INTERNSHIPS: { title: string; org: string; when: string; points: string[]; stack?: string[] }[] = [
+  { title: "Incoming Software Engineer Intern", org: "Meta", when: "Menlo Park, CA, 17 May to 6 Aug 2027", points: [] },
   { title: "Software Engineer Intern", org: "Quickyearning", when: "Mumbai, Jul to Sep 2025",
     points: [
       "Built FastAPI and Pandas pipelines over NSE and BSE market data at 150 ms P80 latency, up to 3,000 instruments per stream.",

@@ -53,9 +53,9 @@ export default function Page() {
               <figure className="media photo"><Image src={photo} alt="Mallank Gogri" sizes="(max-width: 900px) 100vw, 560px" priority /></figure>
             ) },
             { code: "<Story />", node: <p className="lead">I am doing my M.S. in Computer Science at the University of Southern California, after a B.Tech in Information Technology from DJ Sanghvi College of Engineering in Mumbai.</p> },
-            card("<Now />", <dl className="results"><div><dt>Researching</dt><dd>AI transparency at USC&apos;s AI Trust Lab</dd></div><div><dt>Away from the keyboard</dt><dd>Hiking, cricket and music</dd></div></dl>),
+            card("<Now />", <dl className="results"><div><dt>Incoming</dt><dd>SWE Intern @ Meta, Menlo Park, CA</dd></div><div><dt>Researching</dt><dd>AI transparency at USC&apos;s AI Trust Lab</dd></div><div><dt>Away from the keyboard</dt><dd>Hiking, cricket and music</dd></div></dl>),
             { code: "<Work />", node: <p>I have interned on market data pipelines and on health signals from earbuds. I now like the hard middle of a system: queues, memory, permissions and measurement, mostly in C++ and Python.</p> },
-            card("<Links />", <p className="links"><a className="solid" href={LINKS.resume}>Resume</a><a href={LINKS.github}>GitHub</a><a href={LINKS.linkedin}>LinkedIn</a><a href="#contact">Contact</a></p>),
+            card("<Links />", <p className="links"><a href={LINKS.github}>GitHub</a><a className="solid" href={LINKS.resume}>Resume</a><a href={LINKS.leetcode}>LeetCode</a><a href={LINKS.codechef}>CodeChef</a><a href={LINKS.codeforces}>Codeforces</a><a href={LINKS.linkedin}>LinkedIn</a><a href="#contact">Contact</a></p>),
           ]}
         />
 
