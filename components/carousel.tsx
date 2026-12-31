@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { Chips, Shot } from "@/components/bits";
 import { Title } from "@/components/block";
+import Sketch, { SKETCHES } from "@/components/sketch";
 import { DEEP } from "@/lib/deep";
 import { PROJECTS, type Project } from "@/lib/projects";
 import { SHOTS } from "@/lib/shots";
@@ -11,6 +12,8 @@ import { SHOTS } from "@/lib/shots";
 // the deep ones first, then the rest
 const ALL = [...DEEP.map((d) => PROJECTS.find((p) => p.name === d.name)!), ...PROJECTS.filter((p) => !DEEP.some((d) => d.name === p.name))];
 const shot = (p: Project) => (p.name in SHOTS ? (p.name as keyof typeof SHOTS) : null);
+
+const WHOLE: string[] = ["Upscore", "Learning How to Ask", "Wayfare"]; // text and charts, never cropped
 
 /** A project's own screen, shown over the page. */
 function Peek({ p }: { p: Project }) {
@@ -27,6 +30,7 @@ function Peek({ p }: { p: Project }) {
         </div>
         <div>
           {picture && <Shot name={picture} />}
+          {!picture && p.name in SKETCHES && <div className="art"><Sketch name={p.name} /></div>}
           {d && <dl className="results">{d.results.slice(0, 3).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
         </div>
       </div>
@@ -45,7 +49,7 @@ export default function Carousel() {
   const box = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState<Project | null>(null);
   const show = (p: Project) => { setOpen(p); box.current!.showModal(); box.current!.scrollTop = 0; };
-  const move = (way: number) => rail.current!.scrollBy({ left: way * rail.current!.clientWidth * 0.8, behavior: "smooth" });
+  const move = (way: number) => rail.current!.scrollBy({ left: way * (rail.current!.clientWidth + 18), behavior: "smooth" });
   return (
     <div className="carousel">
       <ul ref={rail}>
@@ -55,7 +59,7 @@ export default function Carousel() {
             <li key={p.name}>
               <button type="button" className="tile" onClick={() => show(p)} aria-haspopup="dialog">
                 <span className="art">
-                  {picture ? <Image src={SHOTS[picture].img} alt="" sizes="360px" /> : <span className="o" aria-hidden="true">{p.name.split(" ")[0]}</span>}
+                  {picture ? <Image src={SHOTS[picture].img} alt="" sizes="360px" data-whole={WHOLE.includes(picture) || undefined} /> : <Sketch name={p.name} />}
                 </span>
                 <strong>{p.name}</strong>
                 <span className="about">{DEEP.find((d) => d.name === p.name)?.line ?? p.why}</span>

@@ -1,14 +1,7 @@
 // Code, then page, one screen at a time. Four agents build each screen as it scrolls in, and it is finished by the time
 // it locks in place (a screen already in place at load plays on its own clock): a line of code, then the part itself. Text is typed where the cursor is; cards and pictures are dragged in and dropped into place.
 import gsap from "gsap";
-
-export const AGENTS = [
-  { name: "Claude", colour: "#c65f36" },
-  { name: "GPT", colour: "#1f7a62" },
-  { name: "Antigravity", colour: "#4a63d8" },
-  { name: "Cursor", colour: "#6d6f77" },
-];
-const REMARKS = ["done", "that fits", "looks right", "next", "nice", "aligned"];
+import { AGENTS } from "@/lib/agents";
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const inOut = (n: number) => (n < 0.5 ? 4 * n * n * n : 1 - Math.pow(-2 * n + 2, 3) / 2);
@@ -69,6 +62,26 @@ function show(task: Task) {
 /** Where the cursor holds a card while dragging it. */
 const grip = (r: DOMRect): Point => ({ x: r.left + Math.min(70, r.width * 0.25), y: r.top + 18 });
 
+/** The way from a to b: an easy arc, along the grid, floating high, or one quick dash. */
+function travel(move: string, a: Point, b: Point, u: number, side: number): Point {
+  if (move === "grid") { // across, then down
+    const x = inOut(clamp(u * 1.8)), y = inOut(clamp(u * 1.8 - 0.8));
+    return { x: a.x + (b.x - a.x) * x, y: a.y + (b.y - a.y) * y };
+  }
+  const k = move === "dash" ? 1 - Math.pow(1 - clamp(u * 1.3), 4) : inOut(u);
+  const lift = move === "float" ? Math.sin(u * Math.PI) * 150 : move === "arc" ? Math.sin(k * Math.PI) * 60 : 0;
+  const sway = move === "float" ? Math.sin(u * Math.PI * 3) * 24 : move === "arc" ? Math.sin(k * Math.PI) * 40 * side : 0;
+  return { x: a.x + (b.x - a.x) * k + sway, y: a.y + (b.y - a.y) * k - lift };
+}
+
+/** What each one does while it waits. */
+function waiting(move: string, t: number): Point {
+  if (move === "arc") return { x: Math.cos(t * 0.7) * 14, y: Math.sin(t * 0.7) * 14 }; // a slow circle
+  if (move === "grid") return { x: Math.round(Math.sin(t * 0.9)) * 14, y: Math.round(Math.cos(t * 0.6)) * 24 }; // cell to cell
+  if (move === "float") return { x: Math.sin(t * 0.5) * 10, y: Math.sin(t * 0.9) * 60 }; // drifting up and down
+  return { x: t % 3.2 < 0.25 ? 18 : 0, y: Math.floor(t / 3.2) % 2 ? 28 : -28 }; // still, then a twitch
+}
+
 export function startBuild(layer: HTMLElement) {
   const root = document.documentElement;
   (window as unknown as { __built?: boolean }).__built = true;
@@ -95,7 +108,7 @@ export function startBuild(layer: HTMLElement) {
   const carets = [...layer.querySelectorAll<HTMLElement>("[data-caret]")];
   const bots = nodes.map((node, i) => ({
     node, x: i % 2 ? window.innerWidth + 60 : -80, y: window.innerHeight * (0.3 + i * 0.15),
-    px: 0, say: "", until: 0, label: "",
+    px: 0, say: AGENTS[i].hello, until: 2.6, label: "", who: AGENTS[i],
   }));
   const mouse = { x: -1, y: -1 };
   const onMouse = (e: PointerEvent) => { mouse.x = e.clientX; mouse.y = e.clientY; };
@@ -156,7 +169,7 @@ export function startBuild(layer: HTMLElement) {
         show(t);
         if (t.kind === "box" || t.kind === "media") settle(t.part);
         ripple(bot.node);
-        bot.say = REMARKS[Math.floor(Math.random() * REMARKS.length)];
+        bot.say = bot.who.remarks[Math.floor(Math.random() * bot.who.remarks.length)];
         bot.until = time + 0.8;
       }
       let target: Point | null = null, label = "", caret: Point | null = null, slot: DOMRect | null = null, lean = 0;
@@ -173,10 +186,9 @@ export function startBuild(layer: HTMLElement) {
         const pickup = carry ? { x: Math.min(vw - 40, Math.max(10, home.x + off.x)), y: Math.min(vh - 30, home.y + off.y) } : home;
 
         if (t < task.fly) {
-          const k = inOut(clamp(t / task.fly)), from = task.from!;
-          const arc = Math.sin(k * Math.PI) * 70 * task.side;
-          target = { x: from.x + (pickup.x - from.x) * k + arc * 0.4, y: from.y + (pickup.y - from.y) * k - Math.abs(arc) };
-          label = "coming";
+          const u = clamp(t / task.fly);
+          target = travel(bot.who.move, task.from!, pickup, u, task.side);
+          label = bot.who.says.come;
         } else {
           const k = clamp((t - task.fly) / task.work);
           if (carry) {
@@ -189,12 +201,18 @@ export function startBuild(layer: HTMLElement) {
             });
             task.part.setAttribute("data-held", "");
             slot = rect;
-            label = "dragging";
+            label = bot.who.says.drag;
+            if (bot.who.move === "float") { // hangs a little and sways before it lands
+              target.y -= Math.sin(k * Math.PI) * 34;
+              lean += Math.sin(k * Math.PI * 3) * 3 * (1 - k);
+              task.part.style.transform += ` translateY(${-Math.sin(k * Math.PI) * 34}px) rotate(${Math.sin(k * Math.PI * 3) * 2 * (1 - k)}deg)`;
+            }
+            if (bot.who.move === "grid") lean = 0;
           } else {
             const p = type(task, k);
-            target = { x: p.x + 8, y: p.y + 10 + Math.sin(time * 38) * 1.6 }; // the small shake of typing
+            target = { x: p.x + 8, y: p.y + 10 + Math.sin(time * (bot.who.move === "dash" ? 60 : 34)) * (bot.who.move === "float" ? 3 : 1.6) }; // the small shake of typing
             caret = p;
-            label = "typing";
+            label = bot.who.says.type;
           }
         }
       }
@@ -206,7 +224,8 @@ export function startBuild(layer: HTMLElement) {
         // idle: wait at the margin, look around, and lean towards the visitor's pointer
         const hx = i < 2 ? 14 + i * 10 : vw - 46 - (i - 2) * 10, hy = vh * (0.3 + 0.19 * i);
         const lx = mouse.x < 0 ? 0 : (mouse.x - hx) * 0.035, ly = mouse.y < 0 ? 0 : (mouse.y - hy) * 0.06;
-        const goal = { x: hx + lx + Math.sin(time * (0.7 + i * 0.13) + i) * 9, y: hy + ly + Math.cos(time * (0.55 + i * 0.17) + i * 2) * 34 };
+        const rest = waiting(bot.who.move, time);
+        const goal = { x: hx + lx + rest.x, y: hy + ly + rest.y };
         const k = 1 - Math.pow(0.02, dt);
         bot.x += (goal.x - bot.x) * k;
         bot.y += (goal.y - bot.y) * k;
@@ -221,7 +240,7 @@ export function startBuild(layer: HTMLElement) {
       bot.node.toggleAttribute("data-busy", !!label);
       bot.node.toggleAttribute("data-flip", x > vw - 170);
       if (label !== bot.label) {
-        if (label === "dragging") ripple(bot.node);
+        if (label === bot.who.says.drag) ripple(bot.node);
         bot.node.querySelector("em")!.textContent = label;
         if (statuses?.[i]) statuses[i].textContent = label && task ? label : "ready";
         bot.label = label;

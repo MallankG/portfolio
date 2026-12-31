@@ -34,8 +34,6 @@ main{padding-top:var(--nav)}
 .code em{font-style:normal;color:var(--warm)}
 .crew{margin-top:auto;font-size:13px}
 .crew li{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:7px 0}
-.crew i{width:8px;height:8px;border-radius:50%;background:#c65f36}
-.crew li:nth-child(2) i{background:#1f7a62}.crew li:nth-child(3) i{background:#4a63d8}.crew li:nth-child(4) i{background:#6d6f77}
 .crew span{margin-left:auto;color:var(--soft)}
 
 .stage{display:flex;flex-direction:column;justify-content:center;gap:clamp(18px,3.4vh,40px);padding:clamp(20px,3.6vh,48px) clamp(32px,4vw,72px);min-width:0;max-width:1320px;width:100%;margin:0 auto}
@@ -225,7 +223,7 @@ main{padding-top:var(--nav)}
 [data-held] .ground{stroke-dasharray:1;stroke-dashoffset:1}
 [data-built] .ground{stroke-dasharray:1;animation:draw 2s ease-in-out both}
 [data-built] .route{animation:march 1s linear infinite}
-[data-built] .done{animation:ping 1.8s ease-out 1s 3;transform-origin:200px 105px}
+[data-built] .done{animation:ping 1.8s ease-out 1s 3;transform-box:fill-box;transform-origin:center}
 @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes march{to{stroke-dashoffset:-12}}
 @keyframes ping{40%{transform:scale(1.7)}}
@@ -245,7 +243,7 @@ main{padding-top:var(--nav)}
 
 /* projects: a rail of cards, each opening that project's screen */
 .carousel>ul{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;padding:6px 0 2px}
-.carousel>ul>li{flex:0 0 clamp(250px,27vw,360px);scroll-snap-align:start;display:flex}
+.carousel>ul>li{scroll-snap-align:start;display:flex}
 .tile{display:flex;flex-direction:column;gap:8px;width:100%;text-align:left;font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px 12px 16px;cursor:pointer;transition:translate .25s cubic-bezier(.16,1,.3,1),border-color .2s}
 .tile:hover{translate:0 -6px;border-color:var(--ink)}
 .art{display:grid;place-items:center;height:clamp(150px,27vh,240px);overflow:hidden;border-radius:2px;background:var(--bg)}
@@ -273,4 +271,33 @@ html:has(dialog[open]){overflow:hidden}
 .peek-cols>div>:nth-child(2){animation-delay:.07s}.peek-cols>div>:nth-child(3){animation-delay:.14s}.peek-cols>div>:nth-child(4){animation-delay:.21s}
 @keyframes rise{from{opacity:0;translate:0 14px}}
 @keyframes open{from{opacity:0;scale:.97}}
-@media (max-width:900px){.peek-cols{grid-template-columns:minmax(0,1fr)}.carousel>ul>li{flex-basis:82%}.arrows span{margin-left:0}}
+@media (max-width:900px){.peek-cols{grid-template-columns:minmax(0,1fr)}.arrows span{margin-left:0}}
+
+/* each agent has its own mark, tag and manner */
+.crew svg{flex:none}
+.crew b{font-weight:600;line-height:1.2}
+.crew small{display:block;font-size:11px;font-weight:450;color:var(--soft)}
+.agent>span{align-items:center;gap:6px}
+.agent[data-busy]>span{display:flex}
+.agent>span em{margin-left:1px}
+.agent[data-move=grid]>span{border-radius:2px}
+.agent[data-move=float]>span{border-radius:14px}
+.agent[data-move=float][data-busy]>svg{filter:drop-shadow(0 12px 6px var(--shadow))}
+.agent[data-move=dash]>span{font-family:var(--mono),monospace;font-size:12px;border-radius:2px 6px 6px 2px}
+.agent[data-move=dash] em::after{content:"";display:inline-block;width:6px;height:11px;margin-left:3px;background:#fff;vertical-align:-1px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* the carousel shows whole cards only */
+.carousel>ul>li{flex:0 0 calc((100% - 36px)/3)}
+@media (max-width:1150px){.carousel>ul>li{flex-basis:calc((100% - 18px)/2)}}
+@media (max-width:900px){.carousel>ul>li{flex-basis:100%}}
+.next{fill:var(--bg);stroke:var(--warm);stroke-width:3}
+[data-built] .next{animation:ping 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+
+.art img[data-whole]{object-fit:contain;object-position:center}
+.art img[data-whole][src*=learning]{background:#fff}
+.sketch{display:flex;flex-direction:column;align-items:center;font-size:13px;line-height:1.3}
+.sketch>span{border:1px solid var(--line);border-radius:2px;padding:4px 12px;background:var(--panel)}
+.sketch>span+span{margin-top:14px;position:relative}
+.sketch>span+span::before{content:"";position:absolute;left:50%;bottom:100%;width:1px;height:14px;background:var(--warm)}
+.peek .art{height:auto;min-height:260px;padding:20px;border:1px solid var(--line)}

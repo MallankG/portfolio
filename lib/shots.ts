@@ -8,6 +8,9 @@ import trojan from "@/assets/shots/trojan.webp";
 import tracelayer from "@/assets/shots/tracelayer.webp";
 import relay from "@/assets/shots/relay.webp";
 import scrollxiv from "@/assets/shots/scrollxiv.webp";
+import wayfare from "@/assets/shots/wayfare.webp";
+import upscore from "@/assets/shots/upscore.webp";
+import learning from "@/assets/shots/learning.webp";
 
 export const SHOTS = {
   LatencyEngine: { img: latency, alt: "LatencyEngine in the browser: order book, price chart, trades and an order form" },
@@ -18,5 +21,8 @@ export const SHOTS = {
   AgentWidget: { img: agentwidget, alt: "AgentWidget's desktop pets asking to allow a command" },
   ScrollXiv: { img: scrollxiv, alt: "ScrollXiv on a phone: animated paper explainers, their sources and search" },
   Juno: { img: juno, alt: "Juno's launch card: a personal assistant that gets to know you" },
+  Wayfare: { img: wayfare, alt: "Wayfare's front page: a group chat asking who will plan a trip" },
+  Upscore: { img: upscore, alt: "The dated payment plan Upscore computes for a demo user" },
+  "Learning How to Ask": { img: learning, alt: "Chart of the small reproduction: GRPO finished ahead of BluePen on both tasks" },
   Relay: { img: relay, alt: "Relay's launch card: care, coordinated" },
 };

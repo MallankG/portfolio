@@ -1,3 +1,5 @@
+import { AGENTS } from "@/lib/agents";
+
 /** One screen, pinned while it is built: an editor panel beside the page it builds. Each part has one line of code. */
 export type Part = { code: string; node: React.ReactNode; kind?: "box" | "media" };
 
@@ -23,7 +25,6 @@ export function Title({ text, tail = "", top }: { text: string; tail?: string; t
   );
 }
 
-const CREW = ["Claude", "GPT", "Antigravity", "Cursor"];
 
 export default function Block({ id, file, tag, attr, title, parts, layout }: { id?: string; file: string; tag: string; attr: string; title: React.ReactNode; parts: Part[]; layout?: "split" | "two" | "three" | "five" | "edu" | "research" | "hours" }) {
   return (
@@ -36,7 +37,12 @@ export default function Block({ id, file, tag, attr, title, parts, layout }: { i
           {parts.map((p, i) => <span key={i} className="line in"><span data-line>{tint(p.code)}</span></span>)}
           <span className="line">&lt;/{tag}&gt;</span>
         </pre>
-        <ul className="crew">{CREW.map((name, i) => <li key={name}><i />{name}<span data-status={i}>ready</span></li>)}</ul>
+        <ul className="crew">{AGENTS.map((a, i) => (
+          <li key={a.name}>
+            <svg width="13" height="13" viewBox="0 0 12 12" style={{ color: a.colour }}><path d={a.mark} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <b>{a.name}<small>{a.role}</small></b><span data-status={i}>ready</span>
+          </li>
+        ))}</ul>
       </div>
       <div className="stage">
         <div className="title" data-part="title">{title}</div>

@@ -1,7 +1,8 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AGENTS, startBuild } from "@/lib/build";
+import { AGENTS } from "@/lib/agents";
+import { startBuild } from "@/lib/build";
 import { fit } from "@/lib/fit";
 
 const useStart = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -29,10 +30,13 @@ export default function Build() {
         {AGENTS.map((a) => <div key={a.name} data-slot className="slot" style={{ color: a.colour }} />)}
         {AGENTS.map((a) => <div key={a.name} data-caret className="caret" style={{ background: a.colour }} />)}
         {AGENTS.map((a) => (
-          <div key={a.name} data-agent className="agent" style={{ color: a.colour }}>
+          <div key={a.name} data-agent data-move={a.move} className="agent" style={{ color: a.colour }}>
             <u />
-            <svg width="26" height="28" viewBox="0 0 22 24"><path d="M2 2l17 9-7.5 1.8L8 20z" fill="currentColor" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" /></svg>
-            <span style={{ background: a.colour }}>{a.name}<em /></span>
+            <svg width="28" height="30" viewBox="0 0 24 26"><path d={a.pointer} fill="currentColor" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" /></svg>
+            <span style={{ background: a.colour }}>
+              <svg width="12" height="12" viewBox="0 0 12 12"><path d={a.mark} fill="none" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              {a.name}<em />
+            </span>
           </div>
         ))}
       </div>
