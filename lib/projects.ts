@@ -30,7 +30,7 @@ export const PROJECTS: Project[] = [
     "did": [
       "Designed a model server that reserves each request's full memory before it starts, with fair interactive, normal and background classes and a visible reason for every wait.",
       "Found MLX-LM's batch cache exceeding the calculated reservation in 425 of 720 random steps (up to 1.67x) and replaced it with a whole-block cache.",
-      "Shipped all 25 planned work packages with about 1,190 test functions. Tested with simulated and tiny models on Linux; one speed test on a MacBook Air M4 passed on its second, easier workload."
+      "Shipped all 25 planned work packages with about 1,190 test functions. Passed its speed, real-client and endurance tests on a MacBook Air M4 (speed on its second, easier workload); Linux and Windows GPU runs are next."
     ]
   },
   {

@@ -95,9 +95,11 @@ export const DEEP: Deep[] = [
       ["First text, 95th percentile", "3.5 s (simple queue: 7.6 s, plain MLX-LM: 51.4 s)"],
       ["Slowest long review", "108 s (simple queue: 49 s)"],
       ["Tokens per second, many equal jobs", "4.9% below a simple queue"],
+      ["Time to decide who runs next", "99 in 100 within 2.3 ms, 1,000 requests waiting (simulated load)"],
+      ["8-hour run with a 7B model", "memory changed by 0.14%"],
       ["Work packages", "all 25 built and merged"],
     ],
-    note: "The speed test ran on a MacBook Air M4 and passed at the second attempt, on an easier workload chosen after the first failed. The whole service has not yet run with a real model. Built with AI agents.",
+    note: "The speed test ran on a MacBook Air M4 and passed at the second attempt, on an easier workload chosen after the first failed. The whole service has run with a real model on that Mac only: with Open WebUI after a settings change, and with the Continue editor extension, where most requests expired while memory was short. Linux, Windows and NVIDIA GPUs are still untested. Built with AI agents.",
     more: [{ label: "Rust version, by Priyansh Shah", href: "https://github.com/shahpriyansh04/memory-aware-rust" }],
   },
   {
