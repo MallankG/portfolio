@@ -14,7 +14,7 @@ npm run dev
 - Facts: `lib/profile.ts` and `lib/projects.ts`
 - Page: `app/page.tsx`, one full-screen `Block` per section, one code line per part
 - Projects carousel: `components/carousel.tsx`; detailed pages from `lib/deep.ts` at `/projects/<slug>`
-- Your photo: `assets/photo.jpg` (portrait, about 4:5)
+- Your photo: `assets/headshot.jpeg` (portrait, about 4:5)
 - The agents: `lib/build.ts` and `components/build.tsx`
 
 ## Why
@@ -30,7 +30,7 @@ Scroll snapping made the page feel jerky. Plain scrolling with each screen pinne
 The "Off hours" player reads your listening through `app/api/spotify`, which runs on Vercel only.
 
 1. Create an app at developer.spotify.com/dashboard (needs Spotify Premium). Redirect URI: `http://127.0.0.1:8888/callback`.
-2. Run `SPOTIFY_CLIENT_ID=... SPOTIFY_CLIENT_SECRET=... node scripts/spotify-token.mjs` and agree in the browser.
+2. Put `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in `.env.local` (git ignores it), run `node scripts/spotify-token.mjs` and agree in the browser.
 3. In Vercel, Project Settings, Environment Variables, add `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN`, then redeploy.
 
 The token may stop working after some months; rerun step 2 if the panel disappears.

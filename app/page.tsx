@@ -1,5 +1,5 @@
 import Image from "next/image";
-import photo from "@/assets/photo.jpg";
+import photo from "@/assets/headshot.jpeg";
 import { Bar, Bullets, Entry } from "@/components/bits";
 import Block, { Title, type Part } from "@/components/block";
 import Build from "@/components/build";
