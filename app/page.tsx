@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
+import Image from "next/image";
+import photo from "@/assets/photo.jpg";
 import { Bar, Bullets, Entry } from "@/components/bits";
 import Block, { Title, type Part } from "@/components/block";
 import Build from "@/components/build";
@@ -10,7 +11,6 @@ import { Sport, Trail } from "@/components/offhours";
 import { ACHIEVEMENTS, EDUCATION, INTERNSHIPS, LINKS, RESEARCH, RESEARCH_ROLES, SKILLS } from "@/lib/profile";
 import { PROJECTS } from "@/lib/projects";
 
-const PHOTO = "photo.jpg"; // put your picture at public/photo.jpg
 const { usc, djsce } = EDUCATION;
 
 const card = (code: string, node: React.ReactNode): Part => ({ code, kind: "box", node });
@@ -40,8 +40,6 @@ const Roles = ({ list }: { list: { title: string; org: string; when: string; poi
 );
 
 export default function Page() {
-  // inlined at build time, so it works under any base path
-  const photo = existsSync(`public/${PHOTO}`) ? `data:image/jpeg;base64,${readFileSync(`public/${PHOTO}`, "base64")}` : "";
   return (
     <>
       <Bar />
@@ -51,11 +49,8 @@ export default function Page() {
           title={<Title text="Mallank Gogri" tail="Gogri" top />}
           parts={[
             { code: "<Headline />", node: <p className="headline">I build backends and AI agent systems.</p> },
-            { code: `<Photo src="${PHOTO}" />`, kind: "media", node: (
-              <figure className="media photo">
-                {/* eslint-disable-next-line @next/next/no-img-element -- optional file, not there until added */}
-                {photo ? <img src={photo} alt="Mallank Gogri" /> : <figcaption>Your photo goes here</figcaption>}
-              </figure>
+            { code: '<Photo src="photo.jpg" />', kind: "media", node: (
+              <figure className="media photo"><Image src={photo} alt="Mallank Gogri" sizes="(max-width: 900px) 100vw, 560px" priority /></figure>
             ) },
             { code: "<Story />", node: <p className="lead">I am doing my M.S. in Computer Science at the University of Southern California, after a B.Tech in Information Technology from DJ Sanghvi College of Engineering in Mumbai.</p> },
             card("<Now />", <dl className="results"><div><dt>Researching</dt><dd>AI transparency at USC&apos;s AI Trust Lab</dd></div><div><dt>Away from the keyboard</dt><dd>Hiking, cricket and music</dd></div></dl>),

@@ -14,7 +14,7 @@ npm run dev
 - Facts: `lib/profile.ts` and `lib/projects.ts`
 - Page: `app/page.tsx`, one full-screen `Block` per section, one code line per part
 - Projects carousel: `components/carousel.tsx`; detailed pages from `lib/deep.ts` at `/projects/<slug>`
-- Your photo: add `public/photo.jpg` (portrait, about 4:5) and rebuild
+- Your photo: `assets/photo.jpg` (portrait, about 4:5)
 - The agents: `lib/build.ts` and `components/build.tsx`
 
 ## Why
@@ -34,7 +34,7 @@ The "Off hours" player reads your listening through `app/api/spotify`, which run
 3. In Vercel, Project Settings, Environment Variables, add `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN`, then redeploy.
 
 The token may stop working after some months; rerun step 2 if the panel disappears.
-A static copy on GitHub Pages can use the same data by building with `NEXT_PUBLIC_SPOTIFY_URL=https://<vercel-domain>/api/spotify`.
+GitHub Pages gets the same data: the deploy workflow sets `NEXT_PUBLIC_SPOTIFY_URL` to the Vercel function, so the keys live only in Vercel.
 
 ## Deploy
 
