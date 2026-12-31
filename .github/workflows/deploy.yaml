@@ -39,7 +39,7 @@ jobs:
       - run: npm run build
         env:
           # Pages is static, so the Spotify player reads from the function that runs on Vercel
-          NEXT_PUBLIC_SPOTIFY_URL: https://portfolio-eight-delta-o5vgydvsh0.vercel.app/api/spotify
+          NEXT_PUBLIC_SPOTIFY_URL: https://mallankgogri.vercel.app/api/spotify
       - uses: actions/upload-pages-artifact@v5
         with:
           path: ./out
