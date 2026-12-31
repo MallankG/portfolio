@@ -1,6 +1,10 @@
-# Portfolio
+# Mallank Gogri Portfolio
 
 A portfolio that four AI agents build as you scroll. As a screen scrolls in, the agents type its code and text and drag its cards and pictures into place; it is finished by the time the screen locks.
+
+**[Live site](https://mallankg.github.io/portfolio/)**
+
+![The home screen: name, short intro and the editor panel where the four agents work](docs/images/home.jpg)
 
 ```bash
 npm ci
@@ -31,3 +35,11 @@ The "Off hours" player reads your listening through `app/api/spotify`, which run
 
 The token may stop working after some months; rerun step 2 if the panel disappears.
 A static copy on GitHub Pages can use the same data by building with `NEXT_PUBLIC_SPOTIFY_URL=https://<vercel-domain>/api/spotify`.
+
+## Deploy
+
+Every push to `main` runs `.github/workflows/deploy.yaml`, which builds the static export and publishes it to GitHub Pages. Vercel builds the same repo with the Spotify route included.
+
+## License
+
+MIT License with Claude Restriction. See [LICENSE](LICENSE).

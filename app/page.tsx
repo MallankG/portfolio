@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { Bar, Bullets, Entry } from "@/components/bits";
 import Block, { Title, type Part } from "@/components/block";
 import Build from "@/components/build";
@@ -40,7 +40,8 @@ const Roles = ({ list }: { list: { title: string; org: string; when: string; poi
 );
 
 export default function Page() {
-  const photo = existsSync(`public/${PHOTO}`);
+  // inlined at build time, so it works under any base path
+  const photo = existsSync(`public/${PHOTO}`) ? `data:image/jpeg;base64,${readFileSync(`public/${PHOTO}`, "base64")}` : "";
   return (
     <>
       <Bar />
@@ -53,7 +54,7 @@ export default function Page() {
             { code: `<Photo src="${PHOTO}" />`, kind: "media", node: (
               <figure className="media photo">
                 {/* eslint-disable-next-line @next/next/no-img-element -- optional file, not there until added */}
-                {photo ? <img src={`/${PHOTO}`} alt="Mallank Gogri" /> : <figcaption>Your photo goes here</figcaption>}
+                {photo ? <img src={photo} alt="Mallank Gogri" /> : <figcaption>Your photo goes here</figcaption>}
               </figure>
             ) },
             { code: "<Story />", node: <p className="lead">I am doing my M.S. in Computer Science at the University of Southern California, after a B.Tech in Information Technology from DJ Sanghvi College of Engineering in Mumbai.</p> },
